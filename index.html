@@ -5,646 +5,129 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RUBIS TV 2026 · Glow & Buffer</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-        }
-        body {
-            background: #0b0d10;
-            color: #f0f4fa;
-            height: 100vh;
-            overflow: hidden;
-        }
-        .app {
-            display: flex;
-            flex-direction: column;
-            height: 100vh;
-            background: radial-gradient(circle at 20% 30%, #141a1f, #080b0e);
-            box-shadow: inset 0 0 120px rgba(0, 255, 200, 0.02);
-        }
-        .marquee-wrap {
-            background: rgba(10, 20, 25, 0.6);
-            backdrop-filter: blur(6px);
-            border-bottom: 1px solid rgba(0, 255, 200, 0.15);
-            padding: 6px 0;
-            overflow: hidden;
-            box-shadow: 0 2px 20px rgba(0, 200, 255, 0.05);
-            z-index: 20;
-        }
-        .marquee-track {
-            display: flex;
-            white-space: nowrap;
-            animation: scrollMarquee 28s linear infinite;
-            font-weight: 500;
-            font-size: 14px;
-            letter-spacing: 0.3px;
-            color: #b0e0ff;
-            text-shadow: 0 0 12px rgba(0, 180, 255, 0.3);
-        }
-        .marquee-track i {
-            margin: 0 18px 0 8px;
-            color: #4ff0b0;
-            filter: drop-shadow(0 0 8px #4ff0b0);
-        }
-        @keyframes scrollMarquee {
-            0% { transform: translateX(0); }
-            100% { transform: translateX(-50%); }
-        }
-        .top-bar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 10px 24px;
-            background: rgba(8, 14, 18, 0.7);
-            backdrop-filter: blur(10px);
-            border-bottom: 1px solid rgba(0, 255, 200, 0.08);
-            z-index: 15;
-            flex-shrink: 0;
-        }
-        .logo {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-        .logo i {
-            font-size: 26px;
-            color: #4ff0b0;
-            filter: drop-shadow(0 0 16px #4ff0b070);
-        }
-        .logo span {
-            font-size: 20px;
-            font-weight: 700;
-            background: linear-gradient(135deg, #b0f0ff, #6effc0);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            letter-spacing: 1px;
-        }
-        .logo small {
-            font-size: 14px;
-            font-weight: 300;
-            color: #8ac4ff;
-            background: rgba(0, 200, 255, 0.08);
-            padding: 0 12px;
-            border-radius: 30px;
-            border: 1px solid rgba(0, 255, 200, 0.15);
-        }
-        .top-controls {
-            display: flex;
-            align-items: center;
-            gap: 18px;
-        }
-        .buffer-preset {
-            display: flex;
-            gap: 6px;
-            background: rgba(0, 30, 40, 0.5);
-            padding: 4px 10px;
-            border-radius: 40px;
-            backdrop-filter: blur(4px);
-            border: 1px solid rgba(0, 255, 200, 0.08);
-        }
-        .buffer-preset button {
-            background: transparent;
-            border: none;
-            color: #8aaec0;
-            padding: 4px 10px;
-            border-radius: 30px;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-        .buffer-preset button.active {
-            background: #1ccf9a;
-            color: #0b1418;
-            box-shadow: 0 0 20px #1ccf9a70;
-        }
-        .buffer-preset button:hover {
-            color: #fff;
-        }
-        .network-badge {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            background: rgba(0, 40, 50, 0.4);
-            padding: 4px 14px;
-            border-radius: 40px;
-            border: 1px solid rgba(0, 255, 200, 0.1);
-            font-size: 13px;
-        }
-        .network-badge i {
-            color: #6effc0;
-        }
-        .clock {
-            color: #a0c8e0;
-            font-weight: 300;
-            letter-spacing: 0.5px;
-        }
-        .main {
-            display: flex;
-            flex: 1;
-            overflow: hidden;
-            position: relative;
-        }
-        .sidebar {
-            width: 270px;
-            background: rgba(6, 14, 20, 0.7);
-            backdrop-filter: blur(16px);
-            border-right: 1px solid rgba(0, 255, 200, 0.04);
-            display: flex;
-            flex-direction: column;
-            flex-shrink: 0;
-            transition: 0.3s;
-            z-index: 10;
-            overflow: hidden;
-        }
-        .sidebar-header {
-            padding: 16px 18px 10px;
-            border-bottom: 1px solid rgba(0, 255, 200, 0.05);
-        }
-        .sidebar-header h2 {
-            font-size: 14px;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-            color: #6effc0;
-            font-weight: 400;
-            margin-bottom: 8px;
-        }
-        .search-wrap {
-            position: relative;
-        }
-        .search-wrap i {
-            position: absolute;
-            left: 14px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: #4a7a8a;
-        }
-        .search-wrap input {
-            width: 100%;
-            padding: 10px 14px 10px 38px;
-            background: rgba(0, 30, 40, 0.4);
-            border: 1px solid rgba(0, 255, 200, 0.08);
-            border-radius: 40px;
-            color: #eaf6ff;
-            font-size: 13px;
-            outline: none;
-            transition: 0.2s;
-        }
-        .search-wrap input:focus {
-            border-color: #1ccf9a;
-            box-shadow: 0 0 24px #1ccf9a20;
-        }
-        .channel-list {
-            flex: 1;
-            overflow-y: auto;
-            padding: 8px 6px 20px;
-        }
-        .channel-list::-webkit-scrollbar {
-            width: 4px;
-        }
-        .channel-list::-webkit-scrollbar-thumb {
-            background: #1ccf9a60;
-            border-radius: 10px;
-        }
-        .channel-item {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 10px 14px;
-            border-radius: 12px;
-            margin: 2px 0;
-            cursor: pointer;
-            transition: 0.2s;
-            border-left: 2px solid transparent;
-        }
-        .channel-item:hover {
-            background: rgba(0, 255, 200, 0.04);
-        }
-        .channel-item.active {
-            background: rgba(0, 255, 200, 0.07);
-            border-left-color: #4ff0b0;
-            box-shadow: inset 0 0 30px rgba(0, 255, 200, 0.02);
-        }
-        .channel-logo {
-            width: 34px;
-            height: 34px;
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 700;
-            font-size: 14px;
-            color: #fff;
-            flex-shrink: 0;
-            background: linear-gradient(145deg, #1b3a44, #0d222a);
-            box-shadow: 0 2px 12px rgba(0,0,0,0.3);
-        }
-        .channel-info {
-            flex: 1;
-            min-width: 0;
-        }
-        .channel-name {
-            font-weight: 500;
-            font-size: 14px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .channel-number {
-            font-size: 11px;
-            color: #5f8a9a;
-        }
-        .channel-playing {
-            color: #4ff0b0;
-            font-size: 12px;
-        }
-        .player-zone {
-            flex: 1;
-            position: relative;
-            background: #000a0e;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        #video-player {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            background: #000a0e;
-        }
-        .buffer-overlay {
-            position: absolute;
-            inset: 0;
-            background: rgba(0, 8, 12, 0.92);
-            backdrop-filter: blur(6px);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            z-index: 30;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.4s ease;
-        }
-        .buffer-overlay.active {
-            opacity: 1;
-            pointer-events: all;
-        }
-        .buffer-spinner {
-            width: 70px;
-            height: 70px;
-            border: 4px solid rgba(0, 255, 200, 0.1);
-            border-top: 4px solid #4ff0b0;
-            border-radius: 50%;
-            animation: spin 1s cubic-bezier(0.5, 0, 0.5, 1) infinite;
-            filter: drop-shadow(0 0 30px #4ff0b060);
-        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif; }
+        body { background: #0b0d10; color: #f0f4fa; height: 100vh; overflow: hidden; }
+        .app { display: flex; flex-direction: column; height: 100vh; background: radial-gradient(circle at 20% 30%, #141a1f, #080b0e); box-shadow: inset 0 0 120px rgba(0, 255, 200, 0.02); }
+
+        .marquee-wrap { background: rgba(10, 20, 25, 0.6); backdrop-filter: blur(6px); border-bottom: 1px solid rgba(0, 255, 200, 0.15); padding: 6px 0; overflow: hidden; box-shadow: 0 2px 20px rgba(0, 200, 255, 0.05); z-index: 20; }
+        .marquee-track { display: flex; white-space: nowrap; animation: scrollMarquee 28s linear infinite; font-weight: 500; font-size: 14px; letter-spacing: 0.3px; color: #b0e0ff; text-shadow: 0 0 12px rgba(0, 180, 255, 0.3); }
+        .marquee-track i { margin: 0 18px 0 8px; color: #4ff0b0; filter: drop-shadow(0 0 8px #4ff0b0); }
+        @keyframes scrollMarquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+        .top-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 24px; background: rgba(8, 14, 18, 0.7); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(0, 255, 200, 0.08); z-index: 15; flex-shrink: 0; }
+        .logo { display: flex; align-items: center; gap: 12px; }
+        .logo i { font-size: 26px; color: #4ff0b0; filter: drop-shadow(0 0 16px #4ff0b070); }
+        .logo span { font-size: 20px; font-weight: 700; background: linear-gradient(135deg, #b0f0ff, #6effc0); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 1px; }
+        .logo small { font-size: 14px; font-weight: 300; color: #8ac4ff; background: rgba(0, 200, 255, 0.08); padding: 0 12px; border-radius: 30px; border: 1px solid rgba(0, 255, 200, 0.15); }
+        .top-controls { display: flex; align-items: center; gap: 18px; }
+        .buffer-preset { display: flex; gap: 6px; background: rgba(0, 30, 40, 0.5); padding: 4px 10px; border-radius: 40px; backdrop-filter: blur(4px); border: 1px solid rgba(0, 255, 200, 0.08); }
+        .buffer-preset button { background: transparent; border: none; color: #8aaec0; padding: 4px 10px; border-radius: 30px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .buffer-preset button.active { background: #1ccf9a; color: #0b1418; box-shadow: 0 0 20px #1ccf9a70; }
+        .buffer-preset button:hover { color: #fff; }
+        .network-badge { display: flex; align-items: center; gap: 8px; background: rgba(0, 40, 50, 0.4); padding: 4px 14px; border-radius: 40px; border: 1px solid rgba(0, 255, 200, 0.1); font-size: 13px; }
+        .network-badge i { color: #6effc0; }
+        .clock { color: #a0c8e0; font-weight: 300; letter-spacing: 0.5px; }
+
+        .main { display: flex; flex: 1; overflow: hidden; position: relative; }
+        .sidebar { width: 270px; background: rgba(6, 14, 20, 0.7); backdrop-filter: blur(16px); border-right: 1px solid rgba(0, 255, 200, 0.04); display: flex; flex-direction: column; flex-shrink: 0; transition: 0.3s; z-index: 10; overflow: hidden; }
+        .sidebar-header { padding: 16px 18px 10px; border-bottom: 1px solid rgba(0, 255, 200, 0.05); }
+        .sidebar-header h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 2px; color: #6effc0; font-weight: 400; margin-bottom: 8px; }
+        .search-wrap { position: relative; }
+        .search-wrap i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #4a7a8a; }
+        .search-wrap input { width: 100%; padding: 10px 14px 10px 38px; background: rgba(0, 30, 40, 0.4); border: 1px solid rgba(0, 255, 200, 0.08); border-radius: 40px; color: #eaf6ff; font-size: 13px; outline: none; transition: 0.2s; }
+        .search-wrap input:focus { border-color: #1ccf9a; box-shadow: 0 0 24px #1ccf9a20; }
+        .channel-list { flex: 1; overflow-y: auto; padding: 8px 6px 20px; }
+        .channel-list::-webkit-scrollbar { width: 4px; }
+        .channel-list::-webkit-scrollbar-thumb { background: #1ccf9a60; border-radius: 10px; }
+        .channel-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; margin: 2px 0; cursor: pointer; transition: 0.2s; border-left: 2px solid transparent; }
+        .channel-item:hover { background: rgba(0, 255, 200, 0.04); }
+        .channel-item.active { background: rgba(0, 255, 200, 0.07); border-left-color: #4ff0b0; box-shadow: inset 0 0 30px rgba(0, 255, 200, 0.02); }
+        .channel-logo { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: #fff; flex-shrink: 0; background: linear-gradient(145deg, #1b3a44, #0d222a); box-shadow: 0 2px 12px rgba(0,0,0,0.3); overflow: hidden; }
+        .channel-logo img { width: 100%; height: 100%; object-fit: contain; }
+        .channel-info { flex: 1; min-width: 0; }
+        .channel-name { font-weight: 500; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .channel-number { font-size: 11px; color: #5f8a9a; }
+        .channel-type { font-size: 9px; text-transform: uppercase; letter-spacing: 1px; padding: 1px 6px; border-radius: 6px; background: rgba(0,255,200,0.1); color: #4ff0b0; margin-left: 4px; }
+        .channel-type.iframe { background: rgba(255,180,0,0.15); color: #f0b040; }
+        .channel-playing { color: #4ff0b0; font-size: 12px; }
+
+        .player-zone { flex: 1; position: relative; background: #000a0e; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        #video-player { width: 100%; height: 100%; object-fit: contain; background: #000a0e; }
+        #video-player.hidden { display: none; }
+
+        .iframe-wrap { position: absolute; inset: 0; background: #000a0e; z-index: 12; display: none; }
+        .iframe-wrap.active { display: block; }
+        .iframe-wrap iframe { width: 100%; height: 100%; border: 0; background: #000; }
+
+        .buffer-overlay { position: absolute; inset: 0; background: rgba(0, 8, 12, 0.92); backdrop-filter: blur(6px); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 30; opacity: 0; pointer-events: none; transition: opacity 0.4s ease; }
+        .buffer-overlay.active { opacity: 1; pointer-events: all; }
+        .buffer-spinner { width: 70px; height: 70px; border: 4px solid rgba(0, 255, 200, 0.1); border-top: 4px solid #4ff0b0; border-radius: 50%; animation: spin 1s cubic-bezier(0.5, 0, 0.5, 1) infinite; filter: drop-shadow(0 0 30px #4ff0b060); }
         @keyframes spin { to { transform: rotate(360deg); } }
-        .buffer-text {
-            margin-top: 24px;
-            font-size: 20px;
-            font-weight: 400;
-            color: #b0f0ff;
-            letter-spacing: 2px;
-        }
-        .buffer-progress {
-            margin-top: 20px;
-            width: 280px;
-            height: 6px;
-            background: rgba(0, 255, 200, 0.08);
-            border-radius: 20px;
-            overflow: hidden;
-        }
-        .buffer-progress-fill {
-            height: 100%;
-            width: 0%;
-            background: linear-gradient(90deg, #4ff0b0, #00c8ff);
-            border-radius: 20px;
-            box-shadow: 0 0 30px #4ff0b060;
-            transition: width 0.25s ease;
-        }
-        .buffer-timer {
-            margin-top: 16px;
-            font-size: 14px;
-            color: #6a9aaa;
-            letter-spacing: 0.5px;
-        }
-        .buffer-hint {
-            margin-top: 30px;
-            font-size: 13px;
-            color: #4a7a8a;
-            background: rgba(0, 30, 40, 0.3);
-            padding: 8px 22px;
-            border-radius: 50px;
-            border: 1px solid rgba(0, 255, 200, 0.06);
-        }
-        .channel-feedback {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            background: rgba(0, 15, 20, 0.9);
-            border: 2px solid #4ff0b0;
-            border-radius: 20px;
-            padding: 20px 44px;
-            font-size: 48px;
-            font-weight: 700;
-            color: #fff;
-            z-index: 40;
-            display: none;
-            backdrop-filter: blur(8px);
-            box-shadow: 0 0 70px #4ff0b040;
-            letter-spacing: 6px;
-        }
-        .channel-feedback.show {
-            display: block;
-            animation: fadePop 0.25s ease;
-        }
-        @keyframes fadePop {
-            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
-            100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-        }
-        .player-overlay {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            opacity: 0;
-            transition: opacity 0.25s;
-            pointer-events: none;
-            z-index: 15;
-        }
-        .player-overlay.active {
-            opacity: 1;
-            pointer-events: all;
-        }
-        .channel-tag {
-            background: rgba(0, 10, 16, 0.7);
-            backdrop-filter: blur(8px);
-            padding: 12px 24px;
-            border-radius: 0 0 20px 0;
-            border-bottom: 2px solid #4ff0b070;
-            max-width: 60%;
-            margin: 16px 0 0 16px;
-            transform: translateY(-10px);
-            transition: 0.3s;
-        }
-        .player-overlay.active .channel-tag {
-            transform: translateY(0);
-        }
-        .channel-tag .name {
-            font-size: 18px;
-            font-weight: 600;
-            text-shadow: 0 2px 12px rgba(0,0,0,0.6);
-        }
-        .channel-tag .group {
-            font-size: 12px;
-            color: #6effc0;
-        }
-        .bottom-controls {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            background: rgba(0, 10, 16, 0.6);
-            backdrop-filter: blur(12px);
-            padding: 10px 20px;
-            border-radius: 60px;
-            margin: 0 auto 24px;
-            border: 1px solid rgba(0, 255, 200, 0.05);
-            transform: translateY(20px);
-            transition: 0.3s;
-        }
-        .player-overlay.active .bottom-controls {
-            transform: translateY(0);
-        }
-        .ctrl-btn {
-            width: 40px;
-            height: 40px;
-            border-radius: 40px;
-            background: rgba(255,255,255,0.02);
-            border: none;
-            color: #c0e0f0;
-            font-size: 16px;
-            cursor: pointer;
-            transition: 0.2s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .ctrl-btn:hover {
-            background: rgba(0, 255, 200, 0.08);
-            color: #fff;
-            transform: scale(1.05);
-        }
-        .ctrl-btn.play {
-            background: #1ccf9a30;
-            width: 48px;
-            height: 48px;
-            font-size: 20px;
-            border: 1px solid #1ccf9a40;
-        }
-        .ctrl-btn.play:hover {
-            background: #1ccf9a60;
-        }
-        .volume-wrap {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            width: 100px;
-        }
-        .volume-wrap input[type="range"] {
-            width: 70px;
-            height: 3px;
-            -webkit-appearance: none;
-            background: rgba(0, 255, 200, 0.15);
-            border-radius: 10px;
-            outline: none;
-        }
-        .volume-wrap input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            background: #4ff0b0;
-            cursor: pointer;
-            box-shadow: 0 0 20px #4ff0b060;
-        }
-        .time-label {
-            color: #8ab0c0;
-            font-size: 12px;
-            min-width: 90px;
-            text-align: center;
-        }
-        .fs-btn {
-            position: absolute;
-            bottom: 24px;
-            right: 24px;
-            z-index: 25;
-            background: rgba(0, 10, 16, 0.5);
-            border: 1px solid rgba(0, 255, 200, 0.1);
-            border-radius: 50%;
-            width: 52px;
-            height: 52px;
-            color: #c0e0f0;
-            font-size: 20px;
-            cursor: pointer;
-            backdrop-filter: blur(8px);
-            transition: 0.2s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .fs-btn:hover {
-            background: rgba(0, 255, 200, 0.1);
-            transform: scale(1.06);
-            border-color: #4ff0b0;
-        }
-        .viewer-badge {
-            position: absolute;
-            bottom: 28px;
-            right: 100px;
-            z-index: 25;
-            background: rgba(0, 12, 18, 0.7);
-            backdrop-filter: blur(8px);
-            border: 1px solid rgba(0, 255, 200, 0.1);
-            border-radius: 40px;
-            padding: 6px 18px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 14px;
-            color: #b0e0f0;
-        }
-        .viewer-badge i {
-            color: #4ff0b0;
-        }
-        .viewer-badge .dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: #4ff0b0;
-            box-shadow: 0 0 16px #4ff0b0;
-            animation: pulse 2s infinite;
-        }
+        .buffer-text { margin-top: 24px; font-size: 20px; font-weight: 400; color: #b0f0ff; letter-spacing: 2px; }
+        .buffer-progress { margin-top: 20px; width: 280px; height: 6px; background: rgba(0, 255, 200, 0.08); border-radius: 20px; overflow: hidden; }
+        .buffer-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #4ff0b0, #00c8ff); border-radius: 20px; box-shadow: 0 0 30px #4ff0b060; transition: width 0.25s ease; }
+        .buffer-timer { margin-top: 16px; font-size: 14px; color: #6a9aaa; letter-spacing: 0.5px; }
+        .buffer-hint { margin-top: 30px; font-size: 13px; color: #4a7a8a; background: rgba(0, 30, 40, 0.3); padding: 8px 22px; border-radius: 50px; border: 1px solid rgba(0, 255, 200, 0.06); }
+
+        .channel-feedback { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0, 15, 20, 0.9); border: 2px solid #4ff0b0; border-radius: 20px; padding: 20px 44px; font-size: 48px; font-weight: 700; color: #fff; z-index: 40; display: none; backdrop-filter: blur(8px); box-shadow: 0 0 70px #4ff0b040; letter-spacing: 6px; }
+        .channel-feedback.show { display: block; animation: fadePop 0.25s ease; }
+        @keyframes fadePop { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+
+        .player-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; opacity: 0; transition: opacity 0.25s; pointer-events: none; z-index: 20; }
+        .player-overlay.active { opacity: 1; pointer-events: all; }
+        .channel-tag { background: rgba(0, 10, 16, 0.7); backdrop-filter: blur(8px); padding: 12px 24px; border-radius: 0 0 20px 0; border-bottom: 2px solid #4ff0b070; max-width: 60%; margin: 16px 0 0 16px; transform: translateY(-10px); transition: 0.3s; }
+        .player-overlay.active .channel-tag { transform: translateY(0); }
+        .channel-tag .name { font-size: 18px; font-weight: 600; text-shadow: 0 2px 12px rgba(0,0,0,0.6); }
+        .channel-tag .group { font-size: 12px; color: #6effc0; }
+
+        .bottom-controls { display: flex; align-items: center; justify-content: center; gap: 10px; background: rgba(0, 10, 16, 0.6); backdrop-filter: blur(12px); padding: 10px 20px; border-radius: 60px; margin: 0 auto 24px; border: 1px solid rgba(0, 255, 200, 0.05); transform: translateY(20px); transition: 0.3s; }
+        .player-overlay.active .bottom-controls { transform: translateY(0); }
+        .ctrl-btn { width: 40px; height: 40px; border-radius: 40px; background: rgba(255,255,255,0.02); border: none; color: #c0e0f0; font-size: 16px; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; }
+        .ctrl-btn:hover { background: rgba(0, 255, 200, 0.08); color: #fff; transform: scale(1.05); }
+        .ctrl-btn.play { background: #1ccf9a30; width: 48px; height: 48px; font-size: 20px; border: 1px solid #1ccf9a40; }
+        .ctrl-btn.play:hover { background: #1ccf9a60; }
+        .ctrl-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+        .volume-wrap { display: flex; align-items: center; gap: 6px; width: 100px; }
+        .volume-wrap input[type="range"] { width: 70px; height: 3px; -webkit-appearance: none; background: rgba(0, 255, 200, 0.15); border-radius: 10px; outline: none; }
+        .volume-wrap input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: #4ff0b0; cursor: pointer; box-shadow: 0 0 20px #4ff0b060; }
+        .time-label { color: #8ab0c0; font-size: 12px; min-width: 90px; text-align: center; }
+
+        .fs-btn { position: absolute; bottom: 24px; right: 24px; z-index: 25; background: rgba(0, 10, 16, 0.5); border: 1px solid rgba(0, 255, 200, 0.1); border-radius: 50%; width: 52px; height: 52px; color: #c0e0f0; font-size: 20px; cursor: pointer; backdrop-filter: blur(8px); transition: 0.2s; display: flex; align-items: center; justify-content: center; }
+        .fs-btn:hover { background: rgba(0, 255, 200, 0.1); transform: scale(1.06); border-color: #4ff0b0; }
+        .viewer-badge { position: absolute; bottom: 28px; right: 100px; z-index: 25; background: rgba(0, 12, 18, 0.7); backdrop-filter: blur(8px); border: 1px solid rgba(0, 255, 200, 0.1); border-radius: 40px; padding: 6px 18px; display: flex; align-items: center; gap: 10px; font-size: 14px; color: #b0e0f0; }
+        .viewer-badge i { color: #4ff0b0; }
+        .viewer-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: #4ff0b0; box-shadow: 0 0 16px #4ff0b0; animation: pulse 2s infinite; }
         @keyframes pulse { 0% { opacity: 0.6; } 50% { opacity: 1; } 100% { opacity: 0.6; } }
-        .info-panel {
-            width: 260px;
-            background: rgba(6, 14, 20, 0.6);
-            backdrop-filter: blur(16px);
-            border-left: 1px solid rgba(0, 255, 200, 0.04);
-            padding: 16px 18px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            overflow-y: auto;
-            flex-shrink: 0;
-            transition: 0.3s;
-        }
-        .info-panel.hidden {
-            transform: translateX(280px);
-            width: 0;
-            padding: 0;
-            border: none;
-            overflow: hidden;
-        }
-        .panel-card {
-            background: rgba(0, 30, 40, 0.2);
-            border-radius: 16px;
-            padding: 16px;
-            border: 1px solid rgba(0, 255, 200, 0.04);
-        }
-        .panel-card .title {
-            font-size: 12px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: #6effc0;
-            margin-bottom: 12px;
-        }
-        .now-playing {
-            text-align: center;
-        }
-        .now-playing .big-logo {
-            width: 56px;
-            height: 56px;
-            border-radius: 16px;
-            background: linear-gradient(145deg, #1b3a44, #0d222a);
-            margin: 0 auto 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 22px;
-            font-weight: 700;
-            color: #fff;
-        }
-        .now-playing .np-name {
-            font-weight: 600;
-            font-size: 16px;
-        }
-        .now-playing .np-group {
-            font-size: 12px;
-            color: #5f8a9a;
-        }
-        .stat-row {
-            display: flex;
-            justify-content: space-between;
-            font-size: 13px;
-            padding: 4px 0;
-            border-bottom: 1px solid rgba(0, 255, 200, 0.03);
-        }
-        .stat-row .label {
-            color: #6a8a9a;
-        }
-        .stat-row .value {
-            color: #b0f0ff;
-        }
-        body.fullscreen .sidebar,
-        body.fullscreen .info-panel,
-        body.fullscreen .top-bar {
-            display: none !important;
-        }
-        body.fullscreen .main {
-            height: 100vh;
-        }
-        body.fullscreen .marquee-wrap {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            z-index: 100;
-            background: rgba(0, 10, 16, 0.5);
-        }
-        body.fullscreen .player-zone {
-            height: 100vh;
-            padding-top: 40px;
-        }
-        body.fullscreen .fs-btn .fa-compress {
-            display: inline-block;
-        }
-        body.fullscreen .fs-btn .fa-expand {
-            display: none;
-        }
-        .fs-btn .fa-compress {
-            display: none;
-        }
-        body.fullscreen .fs-btn {
-            bottom: 40px;
-            right: 40px;
-        }
-        @media (max-width: 1024px) {
-            .info-panel { display: none; }
-            .sidebar { width: 230px; }
-        }
-        @media (max-width: 720px) {
-            .sidebar { width: 200px; }
-            .top-controls .buffer-preset { display: none; }
-            .top-controls .network-badge { display: none; }
-            .marquee-track { font-size: 12px; }
-        }
+
+        .iframe-note { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); z-index: 14; background: rgba(40, 30, 0, 0.85); border: 1px solid rgba(255, 180, 0, 0.4); color: #f0c060; font-size: 12px; padding: 6px 16px; border-radius: 20px; backdrop-filter: blur(6px); display: none; }
+        .iframe-note.active { display: block; }
+        .iframe-note i { margin-right: 6px; }
+
+        .info-panel { width: 260px; background: rgba(6, 14, 20, 0.6); backdrop-filter: blur(16px); border-left: 1px solid rgba(0, 255, 200, 0.04); padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; flex-shrink: 0; transition: 0.3s; }
+        .info-panel.hidden { transform: translateX(280px); width: 0; padding: 0; border: none; overflow: hidden; }
+        .panel-card { background: rgba(0, 30, 40, 0.2); border-radius: 16px; padding: 16px; border: 1px solid rgba(0, 255, 200, 0.04); }
+        .panel-card .title { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #6effc0; margin-bottom: 12px; }
+        .now-playing { text-align: center; }
+        .now-playing .big-logo { width: 56px; height: 56px; border-radius: 16px; background: linear-gradient(145deg, #1b3a44, #0d222a); margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; color: #fff; }
+        .now-playing .np-name { font-weight: 600; font-size: 16px; }
+        .now-playing .np-group { font-size: 12px; color: #5f8a9a; }
+        .stat-row { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; border-bottom: 1px solid rgba(0, 255, 200, 0.03); }
+        .stat-row .label { color: #6a8a9a; }
+        .stat-row .value { color: #b0f0ff; }
+
+        body.fullscreen .sidebar, body.fullscreen .info-panel, body.fullscreen .top-bar { display: none !important; }
+        body.fullscreen .main { height: 100vh; }
+        body.fullscreen .marquee-wrap { position: fixed; top: 0; left: 0; width: 100%; z-index: 100; background: rgba(0, 10, 16, 0.5); }
+        body.fullscreen .player-zone { height: 100vh; padding-top: 40px; }
+        body.fullscreen .fs-btn .fa-compress { display: inline-block; }
+        body.fullscreen .fs-btn .fa-expand { display: none; }
+        .fs-btn .fa-compress { display: none; }
+        body.fullscreen .fs-btn { bottom: 40px; right: 40px; }
+
+        @media (max-width: 1024px) { .info-panel { display: none; } .sidebar { width: 230px; } }
+        @media (max-width: 720px) { .sidebar { width: 200px; } .top-controls .buffer-preset { display: none; } .top-controls .network-badge { display: none; } .marquee-track { font-size: 12px; } }
     </style>
 </head>
 <body>
@@ -690,7 +173,13 @@
             <div class="channel-list" id="channelList"></div>
         </div>
         <div class="player-zone" id="playerZone">
-            <video id="video-player" playsinline preload="auto" crossorigin="anonymous"></video>
+            <video id="video-player" playsinline preload="auto"></video>
+            <div class="iframe-wrap" id="iframeWrap">
+                <iframe id="iframePlayer" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
+            </div>
+            <div class="iframe-note" id="iframeNote">
+                <i class="fas fa-external-link-alt"></i> Contenu externe · lecture via iframe
+            </div>
             <div class="buffer-overlay" id="bufferOverlay">
                 <div class="buffer-spinner"></div>
                 <div class="buffer-text" id="bufferText">Pré-buffering 15s</div>
@@ -739,13 +228,14 @@
                 <div class="np-name" id="npName">Aucune</div>
                 <div class="np-group" id="npGroup">--</div>
                 <div style="margin-top:8px; font-size:12px; color:#4a7a8a;">Statut: <span id="streamStatus" style="color:#6effc0;">Prêt</span></div>
+                <div style="margin-top:4px; font-size:11px; color:#4a7a8a;">Type: <span id="streamTypeDisplay" style="color:#6effc0;">--</span></div>
             </div>
             <div class="panel-card">
                 <div class="title"><i class="fas fa-tachometer-alt"></i> PERFORMANCE</div>
                 <div class="stat-row"><span class="label">Buffer cible</span><span class="value" id="targetBufferDisplay">15s</span></div>
                 <div class="stat-row"><span class="label">Buffer actuel</span><span class="value" id="currentBufferDisplay">0s</span></div>
                 <div class="stat-row"><span class="label">Réseau</span><span class="value" id="perfNetwork">--</span></div>
-                <div class="stat-row"><span class="label">Mode</span><span class="value" style="color:#6effc0;">Pré-charge 15s</span></div>
+                <div class="stat-row"><span class="label">Mode</span><span class="value" style="color:#6effc0;">Auto (HLS/MP4)</span></div>
             </div>
             <div class="panel-card" style="font-size:12px; color:#4a7a8a;">
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -764,131 +254,83 @@
         "use strict";
 
         // ============================================
-        // VIEWER COUNTER - REAL REST API INTEGRATION
+        // CONFIGURATION
         // ============================================
-        
-        // Configuration - Change this to your server URL
-        const API_BASE_URL = 'http://localhost:3000/api';
-        
-        // Generate a unique session ID for this viewer
+        const API_BASE_URL = window.location.hostname === 'localhost'
+            ? 'http://localhost:3000/api'
+            : '/api';
+
+        const PLAYLIST_URL = 'https://gist.githubusercontent.com/RalphDarbouze/7fc242ebfecbba4f6854becb8b8abc94/raw/fb00599b94e6f6af42b000d6fb9e026997904287/gistfile1.txt';
+
+        // ============================================
+        // VIEWER COUNTER
+        // ============================================
         function generateSessionId() {
             return 'viewer_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
         }
-        
-        // Get or create session ID (persist in localStorage)
         let sessionId = localStorage.getItem('rubisTvSessionId');
         if (!sessionId) {
             sessionId = generateSessionId();
             localStorage.setItem('rubisTvSessionId', sessionId);
         }
-        
         let heartbeatInterval = null;
         let isViewerConnected = false;
-        
-        // Send heartbeat to server
+        let leaveSent = false;
+
         async function sendHeartbeat() {
             try {
                 const response = await fetch(`${API_BASE_URL}/viewer/heartbeat`, {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ 
-                        sessionId,
-                        userAgent: navigator.userAgent,
-                        timestamp: Date.now()
-                    })
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sessionId, userAgent: navigator.userAgent, timestamp: Date.now() })
                 });
-                
-                if (!response.ok) {
-                    throw new Error(`HTTP ${response.status}`);
-                }
-                
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 const data = await response.json();
-                
                 if (data.success) {
                     isViewerConnected = true;
-                    // Update viewer count in UI
-                    const viewerCountEl = document.getElementById('viewerCount');
-                    if (viewerCountEl && typeof data.viewers === 'number') {
-                        viewerCountEl.textContent = data.viewers;
-                    }
+                    const el = document.getElementById('viewerCount');
+                    if (el && typeof data.viewers === 'number') el.textContent = data.viewers;
                 }
             } catch (error) {
-                console.error('Heartbeat failed:', error);
                 isViewerConnected = false;
-                // If server is down, show "?" to indicate connection issue
-                const viewerCountEl = document.getElementById('viewerCount');
-                if (viewerCountEl) {
-                    viewerCountEl.textContent = '?';
-                }
+                const el = document.getElementById('viewerCount');
+                if (el) el.textContent = '?';
             }
         }
-        
-        // Send leave notification when user leaves
-        async function sendLeaveNotification() {
+
+        function sendLeaveNotification() {
+            if (leaveSent) return;
+            leaveSent = true;
             try {
-                await fetch(`${API_BASE_URL}/viewer/leave`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ sessionId })
-                });
-            } catch (e) {
-                // Ignore errors on page unload
-            }
+                navigator.sendBeacon(
+                    `${API_BASE_URL}/viewer/leave`,
+                    new Blob([JSON.stringify({ sessionId })], { type: 'application/json' })
+                );
+            } catch (e) {}
         }
-        
-        // Initialize real viewer counter
+
         function initViewerCounter() {
-            // Send initial heartbeat
             sendHeartbeat();
-            
-            // Send heartbeat every 10 seconds
             heartbeatInterval = setInterval(sendHeartbeat, 10000);
-            
-            // Send leave notification when user leaves the page
             window.addEventListener('beforeunload', sendLeaveNotification);
             window.addEventListener('pagehide', sendLeaveNotification);
-            
-            // Also send leave when tab is hidden (optional)
-            document.addEventListener('visibilitychange', () => {
-                if (document.hidden) {
-                    // Tab is hidden, we could reduce heartbeat frequency
-                    // Or send a "away" status if you implement it
-                }
-            });
         }
-        
-        // Check server status on startup
+
         async function checkServerStatus() {
             try {
-                const response = await fetch(`${API_BASE_URL}/status`, {
-                    method: 'GET',
-                    headers: { 'Content-Type': 'application/json' }
-                });
-                
-                if (response.ok) {
-                    console.log('✅ Viewer server is online');
-                    return true;
-                }
+                const response = await fetch(`${API_BASE_URL}/status`, { method: 'GET' });
+                if (response.ok) return true;
             } catch (e) {
-                console.warn('⚠️ Viewer server is offline - using fallback mode');
-                // Fallback: show a simulated count with a "demo" indicator
-                const viewerCountEl = document.getElementById('viewerCount');
-                if (viewerCountEl) {
-                    viewerCountEl.textContent = '0';
-                }
-                return false;
+                console.warn('⚠️ Viewer server offline - fallback mode');
+                const el = document.getElementById('viewerCount');
+                if (el) el.textContent = '0';
             }
             return false;
         }
-        
-        // ============================================
-        // END VIEWER COUNTER INTEGRATION
-        // ============================================
 
+        // ============================================
+        // STATE
+        // ============================================
         const state = {
             channels: [],
             filtered: [],
@@ -896,14 +338,22 @@
             isPlaying: false,
             volume: 0.75,
             targetBuffer: 15,
-            isFullscreen: false,
             overlayTimer: null,
             bufferingActive: false,
             bufferInterval: null,
+            bufferTimeout: null,
             bufferReady: false,
+            hls: null,
+            currentType: 'stream', // 'stream' | 'iframe'
         };
 
+        // ============================================
+        // DOM REFS
+        // ============================================
         const video = document.getElementById('video-player');
+        const iframeWrap = document.getElementById('iframeWrap');
+        const iframePlayer = document.getElementById('iframePlayer');
+        const iframeNote = document.getElementById('iframeNote');
         const channelList = document.getElementById('channelList');
         const searchInput = document.getElementById('channelSearch');
         const channelCount = document.getElementById('channelCount');
@@ -913,6 +363,7 @@
         const npGroup = document.getElementById('npGroup');
         const npLogo = document.getElementById('npLogo');
         const streamStatus = document.getElementById('streamStatus');
+        const streamTypeDisplay = document.getElementById('streamTypeDisplay');
         const playBtn = document.getElementById('playBtn');
         const playIcon = document.getElementById('playIcon');
         const prevBtn = document.getElementById('prevBtn');
@@ -930,7 +381,6 @@
         const currentTimeDisplay = document.getElementById('currentTimeDisplay');
         const durationDisplay = document.getElementById('durationDisplay');
         const clock = document.getElementById('clock');
-        const viewerCount = document.getElementById('viewerCount');
         const statBufferTime = document.getElementById('statBufferTime');
         const statBufferProgress = document.getElementById('statBufferProgress');
         const statNetworkSpeed = document.getElementById('statNetworkSpeed');
@@ -939,35 +389,39 @@
         const perfNetwork = document.getElementById('perfNetwork');
         const networkSpeedEl = document.getElementById('networkSpeed');
 
-        const PLAYLIST_URL = 'https://gist.githubusercontent.com/RalphDarbouze/7fc242ebfecbba4f6854becb8b8abc94/raw/fb00599b94e6f6af42b000d6fb9e026997904287/gistfile1.txt';
-
+        // ============================================
+        // HELPERS
+        // ============================================
         function formatTime(s) {
-            if (!s || isNaN(s)) return '0:00';
+            if (!s || isNaN(s) || !isFinite(s)) return 'LIVE';
             const m = Math.floor(s / 60);
             const sec = Math.floor(s % 60);
             return `${m}:${sec.toString().padStart(2, '0')}`;
         }
-
         function getInitials(name) {
             return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
         }
-
         function stringToColor(str) {
             let h = 0;
             for (let i = 0; i < str.length; i++) h = str.charCodeAt(i) + ((h << 5) - h);
             return `hsl(${h % 360}, 70%, 45%)`;
         }
-
         function updateClock() {
-            const d = new Date();
-            clock.textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            clock.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         }
         updateClock();
         setInterval(updateClock, 30000);
 
+        function isHlsUrl(url) {
+            return /\.m3u8(\?|$)/i.test(url) || /m3u8/i.test(url);
+        }
+
+        // ============================================
+        // PLAYLIST PARSER (supports iframe via #EXTVLCOPT)
+        // ============================================
         async function loadPlaylist() {
             try {
-                const resp = await fetch(PLAYLIST_URL);
+                const resp = await fetch(PLAYLIST_URL, { cache: 'no-store' });
                 if (!resp.ok) throw new Error('HTTP ' + resp.status);
                 const txt = await resp.text();
                 parseM3U(txt);
@@ -978,25 +432,53 @@
         }
 
         function parseM3U(data) {
-            const lines = data.split('\n');
+            const lines = data.split(/\r?\n/);
             const channels = [];
             let current = null;
             let num = 1;
+
             for (let i = 0; i < lines.length; i++) {
                 const line = lines[i].trim();
+                if (!line) continue;
+
                 if (line.startsWith('#EXTINF:')) {
-                    const match = line.match(/#EXTINF:.*?(?:group-title="([^"]+)")?.*?,(.*)/);
-                    if (match) {
-                        const group = match[1] || 'Général';
-                        const name = match[2]?.trim() || 'Chaîne';
-                        current = { name, group, url: null, number: num++ };
+                    const groupMatch = line.match(/group-title="([^"]*)"/i);
+                    const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
+                    const nameMatch = line.match(/,(.*)$/);
+                    current = {
+                        name: (nameMatch && nameMatch[1].trim()) || 'Chaîne',
+                        group: (groupMatch && groupMatch[1]) || 'Général',
+                        logo: (logoMatch && logoMatch[1]) || '',
+                        url: null,
+                        type: 'stream',
+                        number: num++
+                    };
+                } else if (line.startsWith('#EXTVLCOPT:') && current) {
+                    const opt = line.substring('#EXTVLCOPT:'.length).toLowerCase();
+                    if (opt.startsWith('player=iframe') || opt === 'player=iframe') {
+                        current.type = 'iframe';
+                    } else if (opt.startsWith('player=stream')) {
+                        current.type = 'stream';
                     }
-                } else if (line && !line.startsWith('#') && current) {
+                    // Also accept generic "iframe" token
+                    if (opt.includes('iframe')) current.type = 'iframe';
+                } else if (!line.startsWith('#') && current) {
                     current.url = line;
+                    // Auto-detect iframe if URL looks like a player page (no .m3u8/.mp4/.ts extension)
+                    // but only if not explicitly set via #EXTVLCOPT
+                    if (!current.type || current.type === 'stream') {
+                        if (!/\.(m3u8|mp4|webm|ts|mpd|mkv|flv)(\?|$)/i.test(line) && /^https?:\/\//i.test(line)) {
+                            // Looks like an HTML page; only auto-iframe if it has query params typical of player pages
+                            if (/[?&](vp|tk|vc|token|id)=/i.test(line)) {
+                                current.type = 'iframe';
+                            }
+                        }
+                    }
                     channels.push(current);
                     current = null;
                 }
             }
+
             if (channels.length) {
                 state.channels = channels;
                 state.filtered = [...channels];
@@ -1008,11 +490,12 @@
         }
 
         function loadDemo() {
+            // Includes one iframe example so you can see the mode switch working.
             const demo = [
-                { name: 'BBC World News', group: 'News', url: 'https://sample-videos.com/video123/mp4/720/big_buck_bunny_720p_1mb.mp4', number: 1 },
-                { name: 'CNN International', group: 'News', url: 'https://sample-videos.com/video123/mp4/720/big_buck_bunny_720p_2mb.mp4', number: 2 },
-                { name: 'ESPN HD', group: 'Sports', url: 'https://sample-videos.com/video123/mp4/720/big_buck_bunny_720p_5mb.mp4', number: 3 },
-                { name: 'HBO HD', group: 'Entertainment', url: 'https://sample-videos.com/video123/mp4/480/big_buck_bunny_480p_1mb.mp4', number: 4 },
+                { name: 'Big Buck Bunny', group: 'Demo', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4', type: 'stream', number: 1 },
+                { name: 'Elephants Dream', group: 'Demo', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4', type: 'stream', number: 2 },
+                { name: 'Sintel', group: 'Demo', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4', type: 'stream', number: 3 },
+                { name: 'Example Embed (iframe)', group: 'Web Players', url: 'https://www.example.com', type: 'iframe', number: 4 },
             ];
             state.channels = demo;
             state.filtered = [...demo];
@@ -1020,6 +503,9 @@
             if (state.filtered.length) selectChannel(0);
         }
 
+        // ============================================
+        // RENDER
+        // ============================================
         function renderChannels() {
             channelList.innerHTML = '';
             state.filtered.forEach((ch, idx) => {
@@ -1027,10 +513,15 @@
                 div.className = `channel-item ${idx === state.currentIndex ? 'active' : ''}`;
                 div.dataset.index = idx;
                 const color = stringToColor(ch.name);
+                const typeBadge = ch.type === 'iframe'
+                    ? '<span class="channel-type iframe">IFRAME</span>'
+                    : '<span class="channel-type">STREAM</span>';
                 div.innerHTML = `
-                    <div class="channel-logo" style="background:${color}">${getInitials(ch.name)}</div>
+                    <div class="channel-logo" style="background:${ch.logo ? 'transparent' : color}">
+                        ${ch.logo ? `<img src="${ch.logo}" alt="" onerror="this.style.display='none';this.parentNode.textContent='${getInitials(ch.name)}';">` : getInitials(ch.name)}
+                    </div>
                     <div class="channel-info">
-                        <div class="channel-name">${ch.name}</div>
+                        <div class="channel-name">${ch.name}${typeBadge}</div>
                         <div class="channel-number">${ch.number}</div>
                     </div>
                     <div class="channel-playing">${idx === state.currentIndex ? '<i class="fas fa-play"></i>' : ''}</div>
@@ -1041,6 +532,35 @@
             channelCount.textContent = state.filtered.length;
         }
 
+        // ============================================
+        // MEDIA SOURCE SWITCHING
+        // ============================================
+        function showVideoMode() {
+            state.currentType = 'stream';
+            video.classList.remove('hidden');
+            iframeWrap.classList.remove('active');
+            iframeNote.classList.remove('active');
+            iframePlayer.src = 'about:blank';
+            streamTypeDisplay.textContent = 'HLS / MP4';
+        }
+
+        function showIframeMode(url) {
+            state.currentType = 'iframe';
+            // Stop any stream playback
+            destroyHls();
+            video.pause();
+            video.removeAttribute('src');
+            video.load();
+            video.classList.add('hidden');
+            iframeWrap.classList.add('active');
+            iframeNote.classList.add('active');
+            iframePlayer.src = url;
+            streamTypeDisplay.textContent = 'IFRAME';
+        }
+
+        // ============================================
+        // PLAYBACK
+        // ============================================
         function selectChannel(index) {
             if (index < 0 || index >= state.filtered.length) return;
             state.currentIndex = index;
@@ -1059,91 +579,92 @@
             npGroup.textContent = ch.group;
             npLogo.textContent = getInitials(ch.name);
             npLogo.style.background = stringToColor(ch.name);
-            streamStatus.textContent = 'Buffering...';
+            streamStatus.textContent = 'Chargement...';
             streamStatus.style.color = '#f0b040';
 
             channelFeedback.classList.remove('show');
 
-            video.pause();
-            state.isPlaying = false;
-            playIcon.className = 'fas fa-play';
+            if (ch.type === 'iframe') {
+                // Iframe: no buffering logic, just show it
+                showIframeMode(ch.url);
+                state.isPlaying = true;
+                playIcon.className = 'fas fa-pause';
+                streamStatus.textContent = 'Embed';
+                streamStatus.style.color = '#f0b040';
+                // Disable stream-only controls visually
+                currentTimeDisplay.textContent = '--:--';
+                durationDisplay.textContent = '--:--';
+                bufferOverlay.classList.remove('active');
+            } else {
+                showVideoMode();
+                video.pause();
+                state.isPlaying = false;
+                playIcon.className = 'fas fa-play';
+                startBuffer(ch.url);
+            }
+        }
 
-            startBuffer(ch.url);
+        function destroyHls() {
+            if (state.hls) {
+                try { state.hls.destroy(); } catch (e) {}
+                state.hls = null;
+            }
         }
 
         function startBuffer(url) {
-            if (state.bufferInterval) {
-                clearInterval(state.bufferInterval);
-                state.bufferInterval = null;
-            }
+            if (state.bufferInterval) { clearInterval(state.bufferInterval); state.bufferInterval = null; }
+            if (state.bufferTimeout) { clearTimeout(state.bufferTimeout); state.bufferTimeout = null; }
+            destroyHls();
+
             state.bufferingActive = true;
             state.bufferReady = false;
 
             bufferOverlay.classList.add('active');
             bufferFill.style.width = '0%';
-            bufferTimer.textContent = '0 / 15s';
-            bufferText.textContent = 'Pré-buffering 15s';
+            bufferText.textContent = 'Pré-buffering ' + state.targetBuffer + 's';
+            bufferTimer.textContent = `0 / ${state.targetBuffer}s`;
 
-            let target = state.targetBuffer || 15;
-            let elapsed = 0;
+            const target = state.targetBuffer;
 
-            video.src = url;
-            video.crossOrigin = 'anonymous';
-            video.preload = 'auto';
+            if (isHlsUrl(url) && window.Hls && Hls.isSupported()) {
+                state.hls = new Hls({
+                    maxBufferLength: target,
+                    maxMaxBufferLength: target * 2,
+                    enableWorker: true,
+                    lowLatencyMode: false,
+                    manifestLoadingTimeOut: 10000,
+                    manifestLoadingMaxRetry: 2,
+                });
+                state.hls.loadSource(url);
+                state.hls.attachMedia(video);
+                state.hls.on(Hls.Events.ERROR, (evt, data) => {
+                    console.warn('HLS error', data);
+                    if (data.fatal && state.bufferingActive) {
+                        streamStatus.textContent = 'Erreur flux';
+                        streamStatus.style.color = '#ff6060';
+                        finishBuffer(true);
+                    }
+                });
+            } else if (isHlsUrl(url) && video.canPlayType('application/vnd.apple.mpegurl')) {
+                video.src = url;
+            } else {
+                video.src = url;
+            }
             video.load();
 
-            let canPlayHandler = () => {
-                if (state.bufferingActive) {
-                    const buf = video.buffered;
-                    if (buf.length > 0) {
-                        const end = buf.end(buf.length - 1);
-                        if (end > video.currentTime + 1.5) {
-                            finishBuffer();
-                        }
-                    }
-                }
-            };
-            video.addEventListener('canplay', canPlayHandler);
-            video.addEventListener('loadeddata', canPlayHandler);
-
-            state.bufferInterval = setInterval(() => {
-                if (!state.bufferingActive) return;
-
-                if (video.buffered.length > 0) {
-                    const end = video.buffered.end(video.buffered.length - 1);
-                    const currentTime = video.currentTime || 0;
-                    const bufferSec = Math.max(0, end - currentTime);
-                    const progress = Math.min(bufferSec / target, 1);
-                    const pct = Math.round(progress * 100);
-                    bufferFill.style.width = pct + '%';
-                    bufferTimer.textContent = `${Math.min(bufferSec, target).toFixed(1)} / ${target}s`;
-                    statBufferTime.textContent = bufferSec.toFixed(1) + 's';
-                    statBufferProgress.textContent = pct + '%';
-                    currentBufferDisplay.textContent = bufferSec.toFixed(1) + 's';
-
-                    if (bufferSec >= target || (video.videoWidth > 0 && bufferSec > 1.5)) {
-                        finishBuffer();
-                    }
-                } else {
-                    elapsed += 0.5;
-                    const prog = Math.min(elapsed / target, 1);
-                    bufferFill.style.width = (prog * 100) + '%';
-                    bufferTimer.textContent = `${Math.min(elapsed, target).toFixed(1)} / ${target}s`;
-                    if (elapsed >= target) finishBuffer();
-                }
-            }, 300);
-
-            function finishBuffer() {
+            function finishBuffer(failed) {
                 if (!state.bufferingActive) return;
                 state.bufferingActive = false;
                 state.bufferReady = true;
-                if (state.bufferInterval) {
-                    clearInterval(state.bufferInterval);
-                    state.bufferInterval = null;
-                }
-                video.removeEventListener('canplay', canPlayHandler);
-                video.removeEventListener('loadeddata', canPlayHandler);
+                if (state.bufferInterval) { clearInterval(state.bufferInterval); state.bufferInterval = null; }
+                if (state.bufferTimeout) { clearTimeout(state.bufferTimeout); state.bufferTimeout = null; }
                 bufferOverlay.classList.remove('active');
+
+                if (failed) {
+                    state.isPlaying = false;
+                    playIcon.className = 'fas fa-play';
+                    return;
+                }
 
                 video.play().then(() => {
                     state.isPlaying = true;
@@ -1157,6 +678,37 @@
                     streamStatus.style.color = '#6effc0';
                 });
             }
+
+            state.bufferInterval = setInterval(() => {
+                if (!state.bufferingActive) return;
+                let bufferSec = 0;
+                if (video.buffered.length > 0) {
+                    const end = video.buffered.end(video.buffered.length - 1);
+                    bufferSec = Math.max(0, end - (video.currentTime || 0));
+                }
+                const progress = Math.min(bufferSec / target, 1);
+                const pct = Math.round(progress * 100);
+                bufferFill.style.width = pct + '%';
+                bufferTimer.textContent = `${Math.min(bufferSec, target).toFixed(1)} / ${target}s`;
+                statBufferTime.textContent = bufferSec.toFixed(1) + 's';
+                statBufferProgress.textContent = pct + '%';
+                currentBufferDisplay.textContent = bufferSec.toFixed(1) + 's';
+
+                if (bufferSec >= target) finishBuffer(false);
+            }, 300);
+
+            const onReady = () => {
+                if (!state.bufferingActive) return;
+                if (video.readyState >= 3) finishBuffer(false);
+            };
+            video.addEventListener('canplay', onReady, { once: true });
+            video.addEventListener('playing', onReady, { once: true });
+
+            state.bufferTimeout = setTimeout(() => {
+                if (state.bufferingActive) {
+                    finishBuffer(!state.bufferReady && video.readyState < 3);
+                }
+            }, target * 1000 + 5000);
         }
 
         function showOverlay() {
@@ -1176,7 +728,11 @@
         }
 
         function togglePlay() {
-            if (!video.src) return;
+            if (state.currentType === 'iframe') {
+                // Cannot control iframe playback from parent; do nothing
+                return;
+            }
+            if (!video.src && !state.hls) return;
             if (video.paused) {
                 video.play().then(() => {
                     state.isPlaying = true;
@@ -1194,13 +750,19 @@
 
         function toggleFullscreen() {
             if (!document.fullscreenElement) {
-                document.documentElement.requestFullscreen?.();
+                document.documentElement.requestFullscreen?.()
+                    || document.documentElement.webkitRequestFullscreen?.();
             } else {
-                document.exitFullscreen?.();
+                document.exitFullscreen?.() || document.webkitExitFullscreen?.();
             }
         }
 
         function manualBuffer() {
+            if (state.currentType === 'iframe') {
+                // Reload iframe
+                iframePlayer.src = iframePlayer.src;
+                return;
+            }
             if (state.filtered.length && state.filtered[state.currentIndex]) {
                 selectChannel(state.currentIndex);
                 showOverlay();
@@ -1214,6 +776,9 @@
             else volIcon.className = 'fas fa-volume-up';
         }
 
+        // ============================================
+        // KEYBOARD
+        // ============================================
         let digitBuffer = '';
         let digitTimer = null;
         function handleDigit(digit) {
@@ -1231,62 +796,55 @@
         }
 
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFullscreen(); }
-            if (e.key === 'b' || e.key === 'B') { e.preventDefault(); manualBuffer(); }
-            if (e.key === ' ') { e.preventDefault(); togglePlay(); }
-            if (e.key === 'ArrowUp') { e.preventDefault(); navChannel(-1); }
-            if (e.key === 'ArrowDown') { e.preventDefault(); navChannel(1); }
-            if (e.key === 'ArrowLeft') { e.preventDefault(); video.volume = Math.max(0, video.volume - 0.05); volumeSlider.value = video.volume; updateVolumeIcon(); }
-            if (e.key === 'ArrowRight') { e.preventDefault(); video.volume = Math.min(1, video.volume + 0.05); volumeSlider.value = video.volume; updateVolumeIcon(); }
+            if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+
+            if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFullscreen(); return; }
+            if (e.key === 'b' || e.key === 'B') { e.preventDefault(); manualBuffer(); return; }
+            if (e.key === ' ') { e.preventDefault(); togglePlay(); return; }
+            if (e.key === 'ArrowUp') { e.preventDefault(); navChannel(-1); return; }
+            if (e.key === 'ArrowDown') { e.preventDefault(); navChannel(1); return; }
+            if (e.key === 'ArrowLeft') { e.preventDefault(); video.volume = Math.max(0, video.volume - 0.05); volumeSlider.value = video.volume; updateVolumeIcon(); return; }
+            if (e.key === 'ArrowRight') { e.preventDefault(); video.volume = Math.min(1, video.volume + 0.05); volumeSlider.value = video.volume; updateVolumeIcon(); return; }
             if (e.key === 'Escape') {
                 channelFeedback.classList.remove('show');
                 digitBuffer = '';
                 clearTimeout(digitTimer);
+                return;
             }
-            if (e.key >= '1' && e.key <= '9') { e.preventDefault(); handleDigit(e.key); }
-            if (e.key === '0') {
+
+            if (e.key >= '1' && e.key <= '4' && digitBuffer.length === 0) {
                 e.preventDefault();
-                if (digitBuffer.length === 0) {
+                const map = { '1': 5, '2': 10, '3': 15, '4': 20 };
+                const sec = map[e.key];
+                state.targetBuffer = sec;
+                targetBufferDisplay.textContent = sec + 's';
+                document.querySelectorAll('#bufferPreset button').forEach(b => {
+                    b.classList.toggle('active', parseInt(b.dataset.buffer) === sec);
+                });
+                return;
+            }
+
+            if (e.key >= '0' && e.key <= '9') {
+                e.preventDefault();
+                if (e.key === '0' && digitBuffer.length === 0) {
                     toggleFullscreen();
                 } else {
-                    handleDigit('0');
-                }
-            }
-            if (e.key >= '1' && e.key <= '4') {
-                const map = {1:5,2:10,3:15,4:20};
-                const sec = map[e.key];
-                if (sec) {
-                    state.targetBuffer = sec;
-                    targetBufferDisplay.textContent = sec + 's';
-                    document.querySelectorAll('#bufferPreset button').forEach(b => {
-                        b.classList.toggle('active', parseInt(b.dataset.buffer) === sec);
-                    });
+                    handleDigit(e.key);
                 }
             }
         });
 
-        // === TV REMOTE CHANNEL CHANGE VIA i / MTS BUTTONS ===
-        // keyCode 457 = "i" button on this remote  → next channel
-        // keyCode 0   = "MTS" button on this remote → previous channel
-        // (The real CH+ / CH- buttons are intercepted by the TV OS and never
-        //  reach the browser, so we remap these two that do reach it.)
         document.addEventListener('keydown', (e) => {
-            if (e.keyCode === 457) {
-                e.preventDefault();
-                navChannel(1);
-            } else if (e.keyCode === 0) {
-                e.preventDefault();
-                navChannel(-1);
-            }
+            if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+            if (e.keyCode === 457) { e.preventDefault(); navChannel(1); }
+            else if (e.keyCode === 0 && digitBuffer.length === 0) { e.preventDefault(); navChannel(-1); }
         });
-        // === END TV REMOTE CHANNEL CHANGE ===
 
+        // ============================================
+        // INIT
+        // ============================================
         function init() {
-            // Check server status and initialize viewer counter
-            checkServerStatus().then(() => {
-                initViewerCounter();
-            });
-
+            checkServerStatus().then(() => initViewerCounter());
             loadPlaylist();
 
             playBtn.addEventListener('click', togglePlay);
@@ -1294,8 +852,12 @@
             nextBtn.addEventListener('click', () => { navChannel(1); showOverlay(); });
             manualBufferBtn.addEventListener('click', manualBuffer);
             fsBtn.addEventListener('click', toggleFullscreen);
+
             document.addEventListener('fullscreenchange', () => {
                 document.body.classList.toggle('fullscreen', !!document.fullscreenElement);
+            });
+            document.addEventListener('webkitfullscreenchange', () => {
+                document.body.classList.toggle('fullscreen', !!document.webkitFullscreenElement);
             });
 
             volumeSlider.addEventListener('input', () => {
@@ -1314,17 +876,16 @@
             });
 
             video.addEventListener('timeupdate', () => {
+                if (state.currentType === 'iframe') return;
                 currentTimeDisplay.textContent = formatTime(video.currentTime);
-                if (video.duration) durationDisplay.textContent = formatTime(video.duration);
+                durationDisplay.textContent = formatTime(video.duration);
                 if (video.buffered.length) {
                     const end = video.buffered.end(video.buffered.length - 1);
-                    const buf = end - video.currentTime;
-                    if (buf > 0) {
-                        const pct = Math.min((buf / state.targetBuffer) * 100, 100);
-                        statBufferProgress.textContent = Math.round(pct) + '%';
-                        statBufferTime.textContent = buf.toFixed(1) + 's';
-                        currentBufferDisplay.textContent = buf.toFixed(1) + 's';
-                    }
+                    const buf = Math.max(0, end - video.currentTime);
+                    const pct = Math.min((buf / state.targetBuffer) * 100, 100);
+                    statBufferProgress.textContent = Math.round(pct) + '%';
+                    statBufferTime.textContent = buf.toFixed(1) + 's';
+                    currentBufferDisplay.textContent = buf.toFixed(1) + 's';
                 }
             });
 
