@@ -611,13 +611,39 @@
             }
         }
 
+        // ============================================
+        // BUFFER MANAGER (pre-roll gate + steady-state depth)
+        // ============================================
+        let bufferWatchdog = null;
+        let bufferDeadline = null;
+        let bufferStartTs = 0;
+        let bufferPlayRequested = false;
+
+        function bufferedAheadSeconds() {
+            if (!video.buffered || video.buffered.length === 0) return 0;
+            const t = video.currentTime || 0;
+            for (let i = 0; i < video.buffered.length; i++) {
+                if (video.buffered.start(i) <= t && t <= video.buffered.end(i)) {
+                    return Math.max(0, video.buffered.end(i) - t);
+                }
+            }
+            const end = video.buffered.end(video.buffered.length - 1);
+            return Math.max(0, end - t);
+        }
+
+        function teardownBufferWatchers() {
+            if (bufferWatchdog) { clearInterval(bufferWatchdog); bufferWatchdog = null; }
+            if (bufferDeadline) { clearTimeout(bufferDeadline); bufferDeadline = null; }
+        }
+
         function startBuffer(url) {
-            if (state.bufferInterval) { clearInterval(state.bufferInterval); state.bufferInterval = null; }
-            if (state.bufferTimeout) { clearTimeout(state.bufferTimeout); state.bufferTimeout = null; }
+            teardownBufferWatchers();
             destroyHls();
 
             state.bufferingActive = true;
             state.bufferReady = false;
+            bufferPlayRequested = false;
+            bufferStartTs = performance.now();
 
             bufferOverlay.classList.add('active');
             bufferFill.style.width = '0%';
@@ -626,10 +652,13 @@
 
             const target = state.targetBuffer;
 
+            // ---- attach the media source ----
             if (isHlsUrl(url) && window.Hls && Hls.isSupported()) {
                 state.hls = new Hls({
-                    maxBufferLength: target,
-                    maxMaxBufferLength: target * 2,
+                    // maxBufferLength is a CEILING; set generously so the pre-roll
+                    // gate below (not HLS.js) decides when to start playback.
+                    maxBufferLength: Math.max(target * 2, 30),
+                    maxMaxBufferLength: Math.max(target * 4, 60),
                     enableWorker: true,
                     lowLatencyMode: false,
                     manifestLoadingTimeOut: 10000,
@@ -638,8 +667,8 @@
                 state.hls.loadSource(url);
                 state.hls.attachMedia(video);
                 state.hls.on(Hls.Events.ERROR, (evt, data) => {
-                    console.warn('HLS error', data);
-                    if (data.fatal && state.bufferingActive) {
+                    if (data && data.fatal && state.bufferingActive) {
+                        console.warn('HLS fatal', data);
                         streamStatus.textContent = 'Erreur flux';
                         streamStatus.style.color = '#ff6060';
                         finishBuffer(true);
@@ -652,25 +681,64 @@
             }
             video.load();
 
+            // ---- pre-roll gate ----
+            bufferWatchdog = setInterval(() => {
+                if (!state.bufferingActive) return;
+
+                const ahead = bufferedAheadSeconds();
+                const elapsed = (performance.now() - bufferStartTs) / 1000;
+
+                const shown = Math.min(ahead, target);
+                const pct = Math.round((shown / target) * 100);
+                bufferFill.style.width = pct + '%';
+                bufferTimer.textContent = `${shown.toFixed(1)} / ${target}s`;
+
+                statBufferTime.textContent = ahead.toFixed(1) + 's';
+                statBufferProgress.textContent = pct + '%';
+                currentBufferDisplay.textContent = ahead.toFixed(1) + 's';
+
+                if (ahead >= target && video.readyState >= 2) {
+                    finishBuffer(false);
+                }
+
+                if (elapsed > target + 20) {
+                    console.warn('Buffer watchdog timeout — starting with', ahead.toFixed(1), 's ahead');
+                    finishBuffer(false);
+                }
+            }, 200);
+
+            bufferDeadline = setTimeout(() => {
+                if (state.bufferingActive) finishBuffer(false);
+            }, (target + 25) * 1000);
+
             function finishBuffer(failed) {
                 if (!state.bufferingActive) return;
                 state.bufferingActive = false;
-                state.bufferReady = true;
-                if (state.bufferInterval) { clearInterval(state.bufferInterval); state.bufferInterval = null; }
-                if (state.bufferTimeout) { clearTimeout(state.bufferTimeout); state.bufferTimeout = null; }
+                state.bufferReady = !failed;
+                teardownBufferWatchers();
                 bufferOverlay.classList.remove('active');
 
                 if (failed) {
                     state.isPlaying = false;
                     playIcon.className = 'fas fa-play';
+                    streamStatus.textContent = 'Erreur flux';
+                    streamStatus.style.color = '#ff6060';
                     return;
                 }
+
+                if (bufferPlayRequested) return;
+                bufferPlayRequested = true;
 
                 video.play().then(() => {
                     state.isPlaying = true;
                     playIcon.className = 'fas fa-pause';
                     streamStatus.textContent = 'En direct';
                     streamStatus.style.color = '#6effc0';
+                    if (state.hls) {
+                        try {
+                            state.hls.config.maxBufferLength = Math.max(target * 2, 30);
+                        } catch (e) {}
+                    }
                 }).catch(() => {
                     state.isPlaying = false;
                     playIcon.className = 'fas fa-play';
@@ -678,37 +746,6 @@
                     streamStatus.style.color = '#6effc0';
                 });
             }
-
-            state.bufferInterval = setInterval(() => {
-                if (!state.bufferingActive) return;
-                let bufferSec = 0;
-                if (video.buffered.length > 0) {
-                    const end = video.buffered.end(video.buffered.length - 1);
-                    bufferSec = Math.max(0, end - (video.currentTime || 0));
-                }
-                const progress = Math.min(bufferSec / target, 1);
-                const pct = Math.round(progress * 100);
-                bufferFill.style.width = pct + '%';
-                bufferTimer.textContent = `${Math.min(bufferSec, target).toFixed(1)} / ${target}s`;
-                statBufferTime.textContent = bufferSec.toFixed(1) + 's';
-                statBufferProgress.textContent = pct + '%';
-                currentBufferDisplay.textContent = bufferSec.toFixed(1) + 's';
-
-                if (bufferSec >= target) finishBuffer(false);
-            }, 300);
-
-            const onReady = () => {
-                if (!state.bufferingActive) return;
-                if (video.readyState >= 3) finishBuffer(false);
-            };
-            video.addEventListener('canplay', onReady, { once: true });
-            video.addEventListener('playing', onReady, { once: true });
-
-            state.bufferTimeout = setTimeout(() => {
-                if (state.bufferingActive) {
-                    finishBuffer(!state.bufferReady && video.readyState < 3);
-                }
-            }, target * 1000 + 5000);
         }
 
         function showOverlay() {
@@ -729,7 +766,6 @@
 
         function togglePlay() {
             if (state.currentType === 'iframe') {
-                // Cannot control iframe playback from parent; do nothing
                 return;
             }
             if (!video.src && !state.hls) return;
@@ -759,7 +795,6 @@
 
         function manualBuffer() {
             if (state.currentType === 'iframe') {
-                // Reload iframe
                 iframePlayer.src = iframePlayer.src;
                 return;
             }
@@ -777,7 +812,7 @@
         }
 
         // ============================================
-        // KEYBOARD and more
+        // KEYBOARD
         // ============================================
         let digitBuffer = '';
         let digitTimer = null;
@@ -812,6 +847,7 @@
                 return;
             }
 
+            // Buffer presets via Alt+1..4 (plain 1..4 go to channel entry below)
             if (e.key >= '1' && e.key <= '4' && digitBuffer.length === 0 && e.altKey) {
                 e.preventDefault();
                 const map = { '1': 5, '2': 10, '3': 15, '4': 20 };
@@ -821,6 +857,7 @@
                 document.querySelectorAll('#bufferPreset button').forEach(b => {
                     b.classList.toggle('active', parseInt(b.dataset.buffer) === sec);
                 });
+                if (state.currentType === 'stream') manualBuffer();
                 return;
             }
 
@@ -880,12 +917,11 @@
                 currentTimeDisplay.textContent = formatTime(video.currentTime);
                 durationDisplay.textContent = formatTime(video.duration);
                 if (video.buffered.length) {
-                    const end = video.buffered.end(video.buffered.length - 1);
-                    const buf = Math.max(0, end - video.currentTime);
-                    const pct = Math.min((buf / state.targetBuffer) * 100, 100);
+                    const ahead = bufferedAheadSeconds();
+                    const pct = Math.min((ahead / state.targetBuffer) * 100, 100);
                     statBufferProgress.textContent = Math.round(pct) + '%';
-                    statBufferTime.textContent = buf.toFixed(1) + 's';
-                    currentBufferDisplay.textContent = buf.toFixed(1) + 's';
+                    statBufferTime.textContent = ahead.toFixed(1) + 's';
+                    currentBufferDisplay.textContent = ahead.toFixed(1) + 's';
                 }
             });
 
@@ -903,6 +939,9 @@
                     targetBufferDisplay.textContent = sec + 's';
                     document.querySelectorAll('#bufferPreset button').forEach(b => b.classList.remove('active'));
                     btn.classList.add('active');
+                    if (state.currentType === 'stream' && state.filtered[state.currentIndex]) {
+                        manualBuffer();
+                    }
                 });
             });
 
