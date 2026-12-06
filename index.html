@@ -26,6 +26,8 @@
         .buffer-preset button { background: transparent; border: none; color: #8aaec0; padding: 4px 10px; border-radius: 30px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.2s; }
         .buffer-preset button.active { background: #1ccf9a; color: #0b1418; box-shadow: 0 0 20px #1ccf9a70; }
         .buffer-preset button:hover { color: #fff; }
+        .lowdata-btn { background: rgba(0, 40, 50, 0.4); border: 1px solid rgba(0, 255, 200, 0.1); color: #8aaec0; padding: 4px 12px; border-radius: 30px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .lowdata-btn.active { background: #f0b040; color: #0b1418; border-color: #f0b040; box-shadow: 0 0 20px #f0b04070; }
         .network-badge { display: flex; align-items: center; gap: 8px; background: rgba(0, 40, 50, 0.4); padding: 4px 14px; border-radius: 40px; border: 1px solid rgba(0, 255, 200, 0.1); font-size: 13px; }
         .network-badge i { color: #6effc0; }
         .clock { color: #a0c8e0; font-weight: 300; letter-spacing: 0.5px; }
@@ -153,6 +155,9 @@
                 <button class="active" data-buffer="15">15s</button>
                 <button data-buffer="20">20s</button>
             </div>
+            <button class="lowdata-btn" id="lowDataBtn" title="Mode économie de données">
+                <i class="fas fa-leaf"></i> Éco
+            </button>
             <div class="network-badge">
                 <i class="fas fa-wifi"></i>
                 <span id="networkSpeed">-- Mbps</span>
@@ -235,11 +240,11 @@
                 <div class="stat-row"><span class="label">Buffer cible</span><span class="value" id="targetBufferDisplay">15s</span></div>
                 <div class="stat-row"><span class="label">Buffer actuel</span><span class="value" id="currentBufferDisplay">0s</span></div>
                 <div class="stat-row"><span class="label">Réseau</span><span class="value" id="perfNetwork">--</span></div>
-                <div class="stat-row"><span class="label">Mode</span><span class="value" style="color:#6effc0;">Auto (HLS/MP4)</span></div>
+                <div class="stat-row"><span class="label">Mode</span><span class="value" id="perfMode" style="color:#6effc0;">Auto (HLS/MP4)</span></div>
             </div>
             <div class="panel-card" style="font-size:12px; color:#4a7a8a;">
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                    <span><kbd>1-4</kbd> buffer</span>
+                    <span><kbd>Alt+1-4</kbd> buffer</span>
                     <span><kbd>B</kbd> manuel</span>
                     <span><kbd>↑↓</kbd> chaînes</span>
                     <span><kbd>F</kbd> plein écran</span>
@@ -345,6 +350,7 @@
             bufferReady: false,
             hls: null,
             currentType: 'stream', // 'stream' | 'iframe'
+            lowDataMode: false,
         };
 
         // ============================================
@@ -387,7 +393,9 @@
         const currentBufferDisplay = document.getElementById('currentBufferDisplay');
         const targetBufferDisplay = document.getElementById('targetBufferDisplay');
         const perfNetwork = document.getElementById('perfNetwork');
+        const perfMode = document.getElementById('perfMode');
         const networkSpeedEl = document.getElementById('networkSpeed');
+        const lowDataBtn = document.getElementById('lowDataBtn');
 
         // ============================================
         // HELPERS
@@ -414,6 +422,23 @@
 
         function isHlsUrl(url) {
             return /\.m3u8(\?|$)/i.test(url) || /m3u8/i.test(url);
+        }
+
+        // Slow-network hint (Chrome/Android only; no-op elsewhere)
+        function getDownlinkMbps() {
+            const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+            if (conn && typeof conn.downlink === 'number' && conn.downlink > 0) return conn.downlink;
+            return null;
+        }
+
+        // Effective pre-roll: cap the user's preset on very slow links so first frame arrives fast
+        function getEffectiveTarget() {
+            const userTarget = state.targetBuffer;
+            if (state.lowDataMode) return Math.min(userTarget, 4);
+            const dl = getDownlinkMbps();
+            if (dl !== null && dl < 1.5) return Math.min(userTarget, 5);
+            if (dl !== null && dl < 3) return Math.min(userTarget, 10);
+            return userTarget;
         }
 
         // ============================================
@@ -460,15 +485,11 @@
                     } else if (opt.startsWith('player=stream')) {
                         current.type = 'stream';
                     }
-                    // Also accept generic "iframe" token
                     if (opt.includes('iframe')) current.type = 'iframe';
                 } else if (!line.startsWith('#') && current) {
                     current.url = line;
-                    // Auto-detect iframe if URL looks like a player page (no .m3u8/.mp4/.ts extension)
-                    // but only if not explicitly set via #EXTVLCOPT
                     if (!current.type || current.type === 'stream') {
                         if (!/\.(m3u8|mp4|webm|ts|mpd|mkv|flv)(\?|$)/i.test(line) && /^https?:\/\//i.test(line)) {
-                            // Looks like an HTML page; only auto-iframe if it has query params typical of player pages
                             if (/[?&](vp|tk|vc|token|id)=/i.test(line)) {
                                 current.type = 'iframe';
                             }
@@ -490,7 +511,6 @@
         }
 
         function loadDemo() {
-            // Includes one iframe example so you can see the mode switch working.
             const demo = [
                 { name: 'Big Buck Bunny', group: 'Demo', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4', type: 'stream', number: 1 },
                 { name: 'Elephants Dream', group: 'Demo', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4', type: 'stream', number: 2 },
@@ -546,7 +566,6 @@
 
         function showIframeMode(url) {
             state.currentType = 'iframe';
-            // Stop any stream playback
             destroyHls();
             video.pause();
             video.removeAttribute('src');
@@ -585,13 +604,11 @@
             channelFeedback.classList.remove('show');
 
             if (ch.type === 'iframe') {
-                // Iframe: no buffering logic, just show it
                 showIframeMode(ch.url);
                 state.isPlaying = true;
                 playIcon.className = 'fas fa-pause';
                 streamStatus.textContent = 'Embed';
                 streamStatus.style.color = '#f0b040';
-                // Disable stream-only controls visually
                 currentTimeDisplay.textContent = '--:--';
                 durationDisplay.textContent = '--:--';
                 bufferOverlay.classList.remove('active');
@@ -612,7 +629,7 @@
         }
 
         // ============================================
-        // BUFFER MANAGER (pre-roll gate + steady-state depth)
+        // BUFFER MANAGER (pre-roll gate + slow-network HLS tuning)
         // ============================================
         let bufferWatchdog = null;
         let bufferDeadline = null;
@@ -645,27 +662,46 @@
             bufferPlayRequested = false;
             bufferStartTs = performance.now();
 
+            // Slow-network-aware pre-roll target
+            const target = getEffectiveTarget();
+
             bufferOverlay.classList.add('active');
             bufferFill.style.width = '0%';
-            bufferText.textContent = 'Pré-buffering ' + state.targetBuffer + 's';
-            bufferTimer.textContent = `0 / ${state.targetBuffer}s`;
-
-            const target = state.targetBuffer;
+            bufferText.textContent = 'Pré-buffering ' + target + 's';
+            bufferTimer.textContent = `0 / ${target}s`;
+            targetBufferDisplay.textContent = target + 's';
 
             // ---- attach the media source ----
             if (isHlsUrl(url) && window.Hls && Hls.isSupported()) {
                 state.hls = new Hls({
-                    // maxBufferLength is a CEILING; set generously so the pre-roll
-                    // gate below (not HLS.js) decides when to start playback.
-                    maxBufferLength: Math.max(target * 2, 30),
-                    maxMaxBufferLength: Math.max(target * 4, 60),
+                    // Slow-network friendly defaults
+                    startLevel: state.lowDataMode ? 0 : -1,   // Éco: force lowest level
+                    capLevelToPlayerSize: true,
+                    abrEwmaDefaultEstimate: state.lowDataMode ? 300000 : 500000,
+                    maxBufferLength: Math.max(target * 1.5, state.lowDataMode ? 10 : 20),
+                    maxMaxBufferLength: Math.max(target * 3, state.lowDataMode ? 20 : 40),
+                    maxBufferSize: state.lowDataMode ? 20 * 1000 * 1000 : 30 * 1000 * 1000,
+                    backBufferLength: 10,
                     enableWorker: true,
                     lowLatencyMode: false,
-                    manifestLoadingTimeOut: 10000,
-                    manifestLoadingMaxRetry: 2,
+                    manifestLoadingTimeOut: 20000,
+                    manifestLoadingMaxRetry: 4,
+                    levelLoadingTimeOut: 20000,
+                    levelLoadingMaxRetry: 6,
+                    fragLoadingTimeOut: 30000,
+                    fragLoadingMaxRetry: 8,
                 });
                 state.hls.loadSource(url);
                 state.hls.attachMedia(video);
+
+                if (state.lowDataMode) {
+                    // Pin lowest rendition
+                    state.hls.on(Hls.Events.MANIFEST_PARSED, () => {
+                        try { state.hls.currentLevel = 0; } catch (e) {}
+                    });
+                    state.hls.autoLevelEnabled = false;
+                }
+
                 state.hls.on(Hls.Events.ERROR, (evt, data) => {
                     if (data && data.fatal && state.bufferingActive) {
                         console.warn('HLS fatal', data);
@@ -701,7 +737,8 @@
                     finishBuffer(false);
                 }
 
-                if (elapsed > target + 20) {
+                // Slow-network: don't wait forever
+                if (elapsed > target + 10) {
                     console.warn('Buffer watchdog timeout — starting with', ahead.toFixed(1), 's ahead');
                     finishBuffer(false);
                 }
@@ -709,7 +746,7 @@
 
             bufferDeadline = setTimeout(() => {
                 if (state.bufferingActive) finishBuffer(false);
-            }, (target + 25) * 1000);
+            }, (target + 15) * 1000);
 
             function finishBuffer(failed) {
                 if (!state.bufferingActive) return;
@@ -736,7 +773,7 @@
                     streamStatus.style.color = '#6effc0';
                     if (state.hls) {
                         try {
-                            state.hls.config.maxBufferLength = Math.max(target * 2, 30);
+                            state.hls.config.maxBufferLength = Math.max(target * 1.5, state.lowDataMode ? 10 : 20);
                         } catch (e) {}
                     }
                 }).catch(() => {
@@ -765,9 +802,7 @@
         }
 
         function togglePlay() {
-            if (state.currentType === 'iframe') {
-                return;
-            }
+            if (state.currentType === 'iframe') return;
             if (!video.src && !state.hls) return;
             if (video.paused) {
                 video.play().then(() => {
@@ -811,6 +846,29 @@
             else volIcon.className = 'fas fa-volume-up';
         }
 
+        function setLowDataMode(on) {
+            state.lowDataMode = !!on;
+            lowDataBtn.classList.toggle('active', state.lowDataMode);
+            perfMode.textContent = state.lowDataMode ? 'Éco (qualité basse)' : 'Auto (HLS/MP4)';
+            if (state.hls) {
+                if (state.lowDataMode) {
+                    try {
+                        state.hls.autoLevelEnabled = false;
+                        state.hls.currentLevel = 0;
+                    } catch (e) {}
+                } else {
+                    try {
+                        state.hls.autoLevelEnabled = true;
+                        state.hls.currentLevel = -1;
+                    } catch (e) {}
+                }
+            }
+            // Re-buffer current stream so the new mode takes effect immediately
+            if (state.currentType === 'stream' && state.filtered[state.currentIndex]) {
+                manualBuffer();
+            }
+        }
+
         // ============================================
         // KEYBOARD
         // ============================================
@@ -847,7 +905,7 @@
                 return;
             }
 
-            // Buffer presets via Alt+1..4 (plain 1..4 go to channel entry below)
+            // Buffer presets via Alt+1..4 (plain digits go to channel entry)
             if (e.key >= '1' && e.key <= '4' && digitBuffer.length === 0 && e.altKey) {
                 e.preventDefault();
                 const map = { '1': 5, '2': 10, '3': 15, '4': 20 };
@@ -889,6 +947,7 @@
             nextBtn.addEventListener('click', () => { navChannel(1); showOverlay(); });
             manualBufferBtn.addEventListener('click', manualBuffer);
             fsBtn.addEventListener('click', toggleFullscreen);
+            lowDataBtn.addEventListener('click', () => setLowDataMode(!state.lowDataMode));
 
             document.addEventListener('fullscreenchange', () => {
                 document.body.classList.toggle('fullscreen', !!document.fullscreenElement);
@@ -926,7 +985,8 @@
             });
 
             setInterval(() => {
-                const speed = (3 + Math.random() * 12).toFixed(1);
+                const dl = getDownlinkMbps();
+                const speed = dl !== null ? dl.toFixed(1) : (3 + Math.random() * 12).toFixed(1);
                 networkSpeedEl.textContent = speed + ' Mbps';
                 statNetworkSpeed.textContent = speed + ' Mbps';
                 perfNetwork.textContent = speed + ' Mbps';
