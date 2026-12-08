@@ -154,6 +154,7 @@
                 <button data-buffer="10">10s</button>
                 <button class="active" data-buffer="15">15s</button>
                 <button data-buffer="20">20s</button>
+                <button data-buffer="30">30s</button>
             </div>
             <button class="lowdata-btn" id="lowDataBtn" title="Mode économie de données">
                 <i class="fas fa-leaf"></i> Éco
@@ -187,10 +188,10 @@
             </div>
             <div class="buffer-overlay" id="bufferOverlay">
                 <div class="buffer-spinner"></div>
-                <div class="buffer-text" id="bufferText">Pré-buffering 15s</div>
+                <div class="buffer-text" id="bufferText">Pré-buffering 30s</div>
                 <div class="buffer-progress"><div class="buffer-progress-fill" id="bufferFill"></div></div>
-                <div class="buffer-timer" id="bufferTimer">0 / 15s</div>
-                <div class="buffer-hint"><i class="fas fa-shield-alt"></i> Anti-lag activé · 15s pré-charge</div>
+                <div class="buffer-timer" id="bufferTimer">0 / 30s</div>
+                <div class="buffer-hint"><i class="fas fa-shield-alt"></i> Anti-lag activé · 30s pré-charge</div>
             </div>
             <div class="channel-feedback" id="channelFeedback"></div>
             <div class="player-overlay" id="playerOverlay">
@@ -237,7 +238,7 @@
             </div>
             <div class="panel-card">
                 <div class="title"><i class="fas fa-tachometer-alt"></i> PERFORMANCE</div>
-                <div class="stat-row"><span class="label">Buffer cible</span><span class="value" id="targetBufferDisplay">15s</span></div>
+                <div class="stat-row"><span class="label">Buffer cible</span><span class="value" id="targetBufferDisplay">30s</span></div>
                 <div class="stat-row"><span class="label">Buffer actuel</span><span class="value" id="currentBufferDisplay">0s</span></div>
                 <div class="stat-row"><span class="label">Réseau</span><span class="value" id="perfNetwork">--</span></div>
                 <div class="stat-row"><span class="label">Mode</span><span class="value" id="perfMode" style="color:#6effc0;">Auto (HLS/MP4)</span></div>
@@ -266,6 +267,10 @@
             : '/api';
 
         const PLAYLIST_URL = 'https://gist.githubusercontent.com/RalphDarbouze/7fc242ebfecbba4f6854becb8b8abc94/raw/dc1e163689fb3086bd9848b6b6adced2d57d62ed/gistfile1.txt';
+
+        // Slow-network budget: we cap ABR at this bitrate so it never climbs
+        // into a rendition the 1 Mbps link can't sustain.
+        const SUSTAINED_KBPS = 700;
 
         // ============================================
         // VIEWER COUNTER
@@ -342,7 +347,7 @@
             currentIndex: 0,
             isPlaying: false,
             volume: 0.75,
-            targetBuffer: 15,
+            targetBuffer: 30,       // default 30s pre-roll / steady-state
             overlayTimer: null,
             bufferingActive: false,
             bufferInterval: null,
@@ -424,20 +429,20 @@
             return /\.m3u8(\?|$)/i.test(url) || /m3u8/i.test(url);
         }
 
-        // Slow-network hint (Chrome/Android only; no-op elsewhere)
         function getDownlinkMbps() {
             const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
             if (conn && typeof conn.downlink === 'number' && conn.downlink > 0) return conn.downlink;
             return null;
         }
 
-        // Effective pre-roll: cap the user's preset on very slow links so first frame arrives fast
+        // SMOOTH-PLAYBACK profile: minimum 30s pre-roll on slow links,
+        // user can raise it (30/45/60) but never lower it below 30.
         function getEffectiveTarget() {
             const userTarget = state.targetBuffer;
-            if (state.lowDataMode) return Math.min(userTarget, 4);
+            if (state.lowDataMode) return Math.max(userTarget, 30);
             const dl = getDownlinkMbps();
-            if (dl !== null && dl < 1.5) return Math.min(userTarget, 5);
-            if (dl !== null && dl < 3) return Math.min(userTarget, 10);
+            if (dl !== null && dl < 1.5) return Math.max(userTarget, 30);
+            if (dl !== null && dl < 3)   return Math.max(userTarget, 20);
             return userTarget;
         }
 
@@ -629,7 +634,7 @@
         }
 
         // ============================================
-        // BUFFER MANAGER (pre-roll gate + slow-network HLS tuning)
+        // BUFFER MANAGER (deep pre-roll + deep steady-state)
         // ============================================
         let bufferWatchdog = null;
         let bufferDeadline = null;
@@ -653,6 +658,37 @@
             if (bufferDeadline) { clearTimeout(bufferDeadline); bufferDeadline = null; }
         }
 
+        function applyLowDataToHls(hls) {
+            if (!hls) return;
+            const pin = () => {
+                try {
+                    if (Array.isArray(hls.levels) && hls.levels.length > 0) {
+                        hls.currentLevel = 0;
+                    }
+                } catch (e) { console.warn('level pin failed', e); }
+            };
+            if (Array.isArray(hls.levels) && hls.levels.length > 0) pin();
+            else hls.once(Hls.Events.MANIFEST_PARSED, pin);
+        }
+
+        function restoreAutoLevels(hls) {
+            if (!hls) return;
+            try { hls.currentLevel = -1; } catch (e) {}
+            try { hls.autoLevelCapping = -1; } catch (e) {}
+        }
+
+        // Cap ABR at the highest level that fits SUSTAINED_KBPS.
+        // ABR may still drop below this if bandwidth sags, but it will
+        // never climb above — that's what kills smooth playback.
+        function capAbr(hls) {
+            if (!hls || !Array.isArray(hls.levels) || hls.levels.length === 0) return;
+            let best = 0;
+            for (let i = 0; i < hls.levels.length; i++) {
+                if (hls.levels[i].bitrate / 1000 <= SUSTAINED_KBPS) best = i;
+            }
+            try { hls.autoLevelCapping = best; } catch (e) {}
+        }
+
         function startBuffer(url) {
             teardownBufferWatchers();
             destroyHls();
@@ -662,7 +698,6 @@
             bufferPlayRequested = false;
             bufferStartTs = performance.now();
 
-            // Slow-network-aware pre-roll target
             const target = getEffectiveTarget();
 
             bufferOverlay.classList.add('active');
@@ -671,36 +706,39 @@
             bufferTimer.textContent = `0 / ${target}s`;
             targetBufferDisplay.textContent = target + 's';
 
-            // ---- attach the media source ----
             if (isHlsUrl(url) && window.Hls && Hls.isSupported()) {
                 state.hls = new Hls({
-                    // Slow-network friendly defaults
-                    startLevel: state.lowDataMode ? 0 : -1,   // Éco: force lowest level
+                    startLevel: -1,
                     capLevelToPlayerSize: true,
-                    abrEwmaDefaultEstimate: state.lowDataMode ? 300000 : 500000,
-                    maxBufferLength: Math.max(target * 1.5, state.lowDataMode ? 10 : 20),
-                    maxMaxBufferLength: Math.max(target * 3, state.lowDataMode ? 20 : 40),
-                    maxBufferSize: state.lowDataMode ? 20 * 1000 * 1000 : 30 * 1000 * 1000,
-                    backBufferLength: 10,
+                    // assume what we can sustain, not burst
+                    abrEwmaDefaultEstimate: SUSTAINED_KBPS * 1000,
+                    // deep ceilings — HLS.js hoards during good moments
+                    maxBufferLength: Math.max(target * 2, 60),
+                    maxMaxBufferLength: Math.max(target * 3, 120),
+                    maxBufferSize: 60 * 1000 * 1000,
+                    backBufferLength: 15,
+                    // stay further behind live edge = more cushion
+                    liveSyncDurationCount: 6,
+                    maxFragLookUpTolerance: 0.25,
                     enableWorker: true,
                     lowLatencyMode: false,
-                    manifestLoadingTimeOut: 20000,
-                    manifestLoadingMaxRetry: 4,
-                    levelLoadingTimeOut: 20000,
+                    // patient timeouts for slow links
+                    manifestLoadingTimeOut: 25000,
+                    manifestLoadingMaxRetry: 5,
+                    levelLoadingTimeOut: 25000,
                     levelLoadingMaxRetry: 6,
-                    fragLoadingTimeOut: 30000,
-                    fragLoadingMaxRetry: 8,
+                    fragLoadingTimeOut: 35000,
+                    fragLoadingMaxRetry: 10,
                 });
                 state.hls.loadSource(url);
                 state.hls.attachMedia(video);
 
-                if (state.lowDataMode) {
-                    // Pin lowest rendition
-                    state.hls.on(Hls.Events.MANIFEST_PARSED, () => {
-                        try { state.hls.currentLevel = 0; } catch (e) {}
-                    });
-                    state.hls.autoLevelEnabled = false;
-                }
+                // Cap ABR as soon as manifest is parsed (and again after each level update)
+                state.hls.on(Hls.Events.MANIFEST_PARSED, () => {
+                    capAbr(state.hls);
+                    if (state.lowDataMode) applyLowDataToHls(state.hls);
+                });
+                state.hls.on(Hls.Events.LEVELS_UPDATED, () => capAbr(state.hls));
 
                 state.hls.on(Hls.Events.ERROR, (evt, data) => {
                     if (data && data.fatal && state.bufferingActive) {
@@ -717,7 +755,6 @@
             }
             video.load();
 
-            // ---- pre-roll gate ----
             bufferWatchdog = setInterval(() => {
                 if (!state.bufferingActive) return;
 
@@ -737,16 +774,16 @@
                     finishBuffer(false);
                 }
 
-                // Slow-network: don't wait forever
-                if (elapsed > target + 10) {
+                // very patient fallback — for smoothness we'd rather keep waiting
+                if (elapsed > target + 60) {
                     console.warn('Buffer watchdog timeout — starting with', ahead.toFixed(1), 's ahead');
                     finishBuffer(false);
                 }
-            }, 200);
+            }, 250);
 
             bufferDeadline = setTimeout(() => {
                 if (state.bufferingActive) finishBuffer(false);
-            }, (target + 15) * 1000);
+            }, (target + 90) * 1000);
 
             function finishBuffer(failed) {
                 if (!state.bufferingActive) return;
@@ -771,9 +808,12 @@
                     playIcon.className = 'fas fa-pause';
                     streamStatus.textContent = 'En direct';
                     streamStatus.style.color = '#6effc0';
+                    // Lock steady-state ceiling at 2× target (so it keeps
+                    // refilling toward ~60s ahead, never draining to 0)
                     if (state.hls) {
                         try {
-                            state.hls.config.maxBufferLength = Math.max(target * 1.5, state.lowDataMode ? 10 : 20);
+                            state.hls.config.maxBufferLength = Math.max(target * 2, 60);
+                            state.hls.config.maxMaxBufferLength = Math.max(target * 3, 120);
                         } catch (e) {}
                     }
                 }).catch(() => {
@@ -846,26 +886,28 @@
             else volIcon.className = 'fas fa-volume-up';
         }
 
+        // Éco: mutate the live HLS instance. Pin lowest, keep 30s profile.
         function setLowDataMode(on) {
             state.lowDataMode = !!on;
             lowDataBtn.classList.toggle('active', state.lowDataMode);
             perfMode.textContent = state.lowDataMode ? 'Éco (qualité basse)' : 'Auto (HLS/MP4)';
+
             if (state.hls) {
                 if (state.lowDataMode) {
+                    applyLowDataToHls(state.hls);
                     try {
-                        state.hls.autoLevelEnabled = false;
-                        state.hls.currentLevel = 0;
+                        state.hls.config.maxBufferLength = 60;
+                        state.hls.config.maxMaxBufferLength = 120;
                     } catch (e) {}
                 } else {
+                    restoreAutoLevels(state.hls);
                     try {
-                        state.hls.autoLevelEnabled = true;
-                        state.hls.currentLevel = -1;
+                        const t = getEffectiveTarget();
+                        state.hls.config.maxBufferLength = Math.max(t * 2, 60);
+                        state.hls.config.maxMaxBufferLength = Math.max(t * 3, 120);
+                        capAbr(state.hls);
                     } catch (e) {}
                 }
-            }
-            // Re-buffer current stream so the new mode takes effect immediately
-            if (state.currentType === 'stream' && state.filtered[state.currentIndex]) {
-                manualBuffer();
             }
         }
 
@@ -905,10 +947,9 @@
                 return;
             }
 
-            // Buffer presets via Alt+1..4 (plain digits go to channel entry)
-            if (e.key >= '1' && e.key <= '4' && digitBuffer.length === 0 && e.altKey) {
+            if (e.key >= '1' && e.key <= '5' && digitBuffer.length === 0 && e.altKey) {
                 e.preventDefault();
-                const map = { '1': 5, '2': 10, '3': 15, '4': 20 };
+                const map = { '1': 5, '2': 10, '3': 15, '4': 20, '5': 30 };
                 const sec = map[e.key];
                 state.targetBuffer = sec;
                 targetBufferDisplay.textContent = sec + 's';
