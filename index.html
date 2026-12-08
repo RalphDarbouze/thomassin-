@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -46,6 +46,7 @@
         .channel-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; margin: 2px 0; cursor: pointer; transition: 0.2s; border-left: 2px solid transparent; }
         .channel-item:hover { background: rgba(0, 255, 200, 0.04); }
         .channel-item.active { background: rgba(0, 255, 200, 0.07); border-left-color: #4ff0b0; box-shadow: inset 0 0 30px rgba(0, 255, 200, 0.02); }
+        .channel-item.heavy { opacity: 0.55; }
         .channel-logo { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: #fff; flex-shrink: 0; background: linear-gradient(145deg, #1b3a44, #0d222a); box-shadow: 0 2px 12px rgba(0,0,0,0.3); overflow: hidden; }
         .channel-logo img { width: 100%; height: 100%; object-fit: contain; }
         .channel-info { flex: 1; min-width: 0; }
@@ -53,6 +54,7 @@
         .channel-number { font-size: 11px; color: #5f8a9a; }
         .channel-type { font-size: 9px; text-transform: uppercase; letter-spacing: 1px; padding: 1px 6px; border-radius: 6px; background: rgba(0,255,200,0.1); color: #4ff0b0; margin-left: 4px; }
         .channel-type.iframe { background: rgba(255,180,0,0.15); color: #f0b040; }
+        .channel-type.heavy { background: rgba(255,80,80,0.15); color: #ff8080; }
         .channel-playing { color: #4ff0b0; font-size: 12px; }
 
         .player-zone { flex: 1; position: relative; background: #000a0e; display: flex; align-items: center; justify-content: center; overflow: hidden; }
@@ -72,6 +74,17 @@
         .buffer-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #4ff0b0, #00c8ff); border-radius: 20px; box-shadow: 0 0 30px #4ff0b060; transition: width 0.25s ease; }
         .buffer-timer { margin-top: 16px; font-size: 14px; color: #6a9aaa; letter-spacing: 0.5px; }
         .buffer-hint { margin-top: 30px; font-size: 13px; color: #4a7a8a; background: rgba(0, 30, 40, 0.3); padding: 8px 22px; border-radius: 50px; border: 1px solid rgba(0, 255, 200, 0.06); }
+
+        .heavy-overlay { position: absolute; inset: 0; background: rgba(20, 5, 5, 0.94); backdrop-filter: blur(8px); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 32; }
+        .heavy-overlay.active { display: flex; }
+        .heavy-icon { font-size: 56px; color: #ff8080; margin-bottom: 20px; }
+        .heavy-title { font-size: 22px; font-weight: 600; color: #ffb0b0; margin-bottom: 10px; }
+        .heavy-detail { font-size: 15px; color: #d0a0a0; margin-bottom: 8px; text-align: center; max-width: 500px; line-height: 1.5; }
+        .heavy-actions { display: flex; gap: 14px; margin-top: 28px; }
+        .heavy-btn { background: rgba(255, 128, 128, 0.15); border: 1px solid rgba(255, 128, 128, 0.4); color: #ffd0d0; padding: 10px 22px; border-radius: 30px; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .heavy-btn:hover { background: rgba(255, 128, 128, 0.25); }
+        .heavy-btn.force { background: rgba(80, 200, 255, 0.15); border-color: rgba(80, 200, 255, 0.4); color: #b0e0ff; }
+        .heavy-btn.force:hover { background: rgba(80, 200, 255, 0.25); }
 
         .channel-feedback { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0, 15, 20, 0.9); border: 2px solid #4ff0b0; border-radius: 20px; padding: 20px 44px; font-size: 48px; font-weight: 700; color: #fff; z-index: 40; display: none; backdrop-filter: blur(8px); box-shadow: 0 0 70px #4ff0b040; letter-spacing: 6px; }
         .channel-feedback.show { display: block; animation: fadePop 0.25s ease; }
@@ -188,10 +201,19 @@
             </div>
             <div class="buffer-overlay" id="bufferOverlay">
                 <div class="buffer-spinner"></div>
-                <div class="buffer-text" id="bufferText">Pré-buffering 30s</div>
+                <div class="buffer-text" id="bufferText">Pré-buffering 15s</div>
                 <div class="buffer-progress"><div class="buffer-progress-fill" id="bufferFill"></div></div>
-                <div class="buffer-timer" id="bufferTimer">0 / 30s</div>
-                <div class="buffer-hint"><i class="fas fa-shield-alt"></i> Anti-lag activé · 30s pré-charge</div>
+                <div class="buffer-timer" id="bufferTimer">0 / 15s</div>
+                <div class="buffer-hint"><i class="fas fa-shield-alt"></i> Anti-lag activé · pré-charge adaptative</div>
+            </div>
+            <div class="heavy-overlay" id="heavyOverlay">
+                <div class="heavy-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                <div class="heavy-title">Chaîne trop lourde</div>
+                <div class="heavy-detail" id="heavyDetail">Cette chaîne nécessite plus de bande passante que votre connexion ne peut fournir.</div>
+                <div class="heavy-actions">
+                    <button class="heavy-btn force" id="forceBtn"><i class="fas fa-bolt"></i> Forcer</button>
+                    <button class="heavy-btn" id="skipBtn"><i class="fas fa-forward"></i> Changer</button>
+                </div>
             </div>
             <div class="channel-feedback" id="channelFeedback"></div>
             <div class="player-overlay" id="playerOverlay">
@@ -238,14 +260,15 @@
             </div>
             <div class="panel-card">
                 <div class="title"><i class="fas fa-tachometer-alt"></i> PERFORMANCE</div>
-                <div class="stat-row"><span class="label">Buffer cible</span><span class="value" id="targetBufferDisplay">30s</span></div>
+                <div class="stat-row"><span class="label">Buffer cible</span><span class="value" id="targetBufferDisplay">15s</span></div>
                 <div class="stat-row"><span class="label">Buffer actuel</span><span class="value" id="currentBufferDisplay">0s</span></div>
+                <div class="stat-row"><span class="label">Niveau</span><span class="value" id="levelDisplay">--</span></div>
                 <div class="stat-row"><span class="label">Réseau</span><span class="value" id="perfNetwork">--</span></div>
                 <div class="stat-row"><span class="label">Mode</span><span class="value" id="perfMode" style="color:#6effc0;">Auto (HLS/MP4)</span></div>
             </div>
             <div class="panel-card" style="font-size:12px; color:#4a7a8a;">
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                    <span><kbd>Alt+1-4</kbd> buffer</span>
+                    <span><kbd>Alt+1-5</kbd> buffer</span>
                     <span><kbd>B</kbd> manuel</span>
                     <span><kbd>↑↓</kbd> chaînes</span>
                     <span><kbd>F</kbd> plein écran</span>
@@ -268,9 +291,13 @@
 
         const PLAYLIST_URL = 'https://gist.githubusercontent.com/RalphDarbouze/7fc242ebfecbba4f6854becb8b8abc94/raw/dc1e163689fb3086bd9848b6b6adced2d57d62ed/gistfile1.txt';
 
-        // Slow-network budget: we cap ABR at this bitrate so it never climbs
-        // into a rendition the 1 Mbps link can't sustain.
-        const SUSTAINED_KBPS = 700;
+        // Sustained bandwidth budget for ABR capping.
+        // ~60% of 1.4 Mbps = 840 kbps. ABR may drop lower if the
+        // network sags; it will never climb above this.
+        const SUSTAINED_KBPS = 840;
+
+        // Per-channel memory key prefix
+        const MEM_PREFIX = 'rubis:verdict:';
 
         // ============================================
         // VIEWER COUNTER
@@ -347,7 +374,7 @@
             currentIndex: 0,
             isPlaying: false,
             volume: 0.75,
-            targetBuffer: 30,       // default 30s pre-roll / steady-state
+            targetBuffer: 15,
             overlayTimer: null,
             bufferingActive: false,
             bufferInterval: null,
@@ -356,6 +383,12 @@
             hls: null,
             currentType: 'stream', // 'stream' | 'iframe'
             lowDataMode: false,
+            forceCurrent: false,   // user pressed "Forcer" on a heavy channel
+            stallCount: 0,
+            lastStallTs: 0,
+            watchStartTs: 0,
+            watchChannelUrl: null,
+            verdictTimer: null,
         };
 
         // ============================================
@@ -401,6 +434,11 @@
         const perfMode = document.getElementById('perfMode');
         const networkSpeedEl = document.getElementById('networkSpeed');
         const lowDataBtn = document.getElementById('lowDataBtn');
+        const heavyOverlay = document.getElementById('heavyOverlay');
+        const heavyDetail = document.getElementById('heavyDetail');
+        const forceBtn = document.getElementById('forceBtn');
+        const skipBtn = document.getElementById('skipBtn');
+        const levelDisplay = document.getElementById('levelDisplay');
 
         // ============================================
         // HELPERS
@@ -435,15 +473,44 @@
             return null;
         }
 
-        // SMOOTH-PLAYBACK profile: minimum 30s pre-roll on slow links,
-        // user can raise it (30/45/60) but never lower it below 30.
+        // ============================================
+        // ADAPTIVE PROFILE
+        // ============================================
+        // Given the chosen level's bitrate, pick a pre-roll and ceiling.
+        // More headroom = deeper buffer. Less headroom = start fast, shallow ceiling.
+        function profileFor(kbps) {
+            if (kbps <= 700)  return { preroll: 10, ceiling: 30 };
+            if (kbps <= 900)  return { preroll: 15, ceiling: 30 };
+            if (kbps <= 1100) return { preroll: 20, ceiling: 20 };
+            if (kbps <= 1300) return { preroll: 20, ceiling: 15 };
+            return { preroll: 15, ceiling: 12 };
+        }
+
         function getEffectiveTarget() {
+            if (state.lowDataMode) return 10;
+            // Per-channel adaptive profile takes precedence when known
+            if (state.currentProfile) return state.currentProfile.preroll;
             const userTarget = state.targetBuffer;
-            if (state.lowDataMode) return Math.max(userTarget, 30);
             const dl = getDownlinkMbps();
-            if (dl !== null && dl < 1.5) return Math.max(userTarget, 30);
+            if (dl !== null && dl < 1.5) return Math.max(userTarget, 15);
             if (dl !== null && dl < 3)   return Math.max(userTarget, 20);
             return userTarget;
+        }
+
+        // ============================================
+        // PER-CHANNEL VERDICT MEMORY
+        // ============================================
+        function loadVerdict(url) {
+            try { return localStorage.getItem(MEM_PREFIX + url); } catch (e) { return null; }
+        }
+        function saveVerdict(url, verdict) {
+            try { localStorage.setItem(MEM_PREFIX + url, verdict); } catch (e) {}
+        }
+        function markChannelVerdict(url, verdict) {
+            saveVerdict(url, verdict);
+            // Update sidebar indicator
+            const ch = state.channels.find(c => c.url === url);
+            if (ch) { ch.verdict = verdict; renderChannels(); }
         }
 
         // ============================================
@@ -481,7 +548,8 @@
                         logo: (logoMatch && logoMatch[1]) || '',
                         url: null,
                         type: 'stream',
-                        number: num++
+                        number: num++,
+                        verdict: null,
                     };
                 } else if (line.startsWith('#EXTVLCOPT:') && current) {
                     const opt = line.substring('#EXTVLCOPT:'.length).toLowerCase();
@@ -500,6 +568,7 @@
                             }
                         }
                     }
+                    current.verdict = loadVerdict(current.url);
                     channels.push(current);
                     current = null;
                 }
@@ -517,10 +586,10 @@
 
         function loadDemo() {
             const demo = [
-                { name: 'Big Buck Bunny', group: 'Demo', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4', type: 'stream', number: 1 },
-                { name: 'Elephants Dream', group: 'Demo', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4', type: 'stream', number: 2 },
-                { name: 'Sintel', group: 'Demo', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4', type: 'stream', number: 3 },
-                { name: 'Example Embed (iframe)', group: 'Web Players', url: 'https://www.example.com', type: 'iframe', number: 4 },
+                { name: 'Big Buck Bunny', group: 'Demo', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4', type: 'stream', number: 1, verdict: null },
+                { name: 'Elephants Dream', group: 'Demo', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4', type: 'stream', number: 2, verdict: null },
+                { name: 'Sintel', group: 'Demo', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4', type: 'stream', number: 3, verdict: null },
+                { name: 'Example Embed (iframe)', group: 'Web Players', url: 'https://www.example.com', type: 'iframe', number: 4, verdict: null },
             ];
             state.channels = demo;
             state.filtered = [...demo];
@@ -535,19 +604,21 @@
             channelList.innerHTML = '';
             state.filtered.forEach((ch, idx) => {
                 const div = document.createElement('div');
-                div.className = `channel-item ${idx === state.currentIndex ? 'active' : ''}`;
+                const isHeavy = ch.verdict === 'heavy';
+                div.className = `channel-item ${idx === state.currentIndex ? 'active' : ''} ${isHeavy ? 'heavy' : ''}`;
                 div.dataset.index = idx;
                 const color = stringToColor(ch.name);
-                const typeBadge = ch.type === 'iframe'
-                    ? '<span class="channel-type iframe">IFRAME</span>'
-                    : '<span class="channel-type">STREAM</span>';
+                let typeBadge;
+                if (ch.type === 'iframe') typeBadge = '<span class="channel-type iframe">IFRAME</span>';
+                else if (isHeavy) typeBadge = '<span class="channel-type heavy">LOURD</span>';
+                else typeBadge = '<span class="channel-type">STREAM</span>';
                 div.innerHTML = `
                     <div class="channel-logo" style="background:${ch.logo ? 'transparent' : color}">
                         ${ch.logo ? `<img src="${ch.logo}" alt="" onerror="this.style.display='none';this.parentNode.textContent='${getInitials(ch.name)}';">` : getInitials(ch.name)}
                     </div>
                     <div class="channel-info">
                         <div class="channel-name">${ch.name}${typeBadge}</div>
-                        <div class="channel-number">${ch.number}</div>
+                        <div class="channel-number">${ch.number}${ch.verdict === 'marginal' ? ' · ⚠' : ''}</div>
                     </div>
                     <div class="channel-playing">${idx === state.currentIndex ? '<i class="fas fa-play"></i>' : ''}</div>
                 `;
@@ -580,6 +651,7 @@
             iframeNote.classList.add('active');
             iframePlayer.src = url;
             streamTypeDisplay.textContent = 'IFRAME';
+            heavyOverlay.classList.remove('active');
         }
 
         // ============================================
@@ -590,6 +662,15 @@
             state.currentIndex = index;
             const ch = state.filtered[index];
             if (!ch || !ch.url) return;
+
+            // Reset per-channel watch state
+            state.currentProfile = null;
+            state.stallCount = 0;
+            state.lastStallTs = 0;
+            state.watchChannelUrl = ch.url;
+            if (state.verdictTimer) { clearTimeout(state.verdictTimer); state.verdictTimer = null; }
+            state.forceCurrent = false;
+            heavyOverlay.classList.remove('active');
 
             document.querySelectorAll('.channel-item').forEach((el, i) => {
                 el.classList.toggle('active', i === index);
@@ -605,6 +686,7 @@
             npLogo.style.background = stringToColor(ch.name);
             streamStatus.textContent = 'Chargement...';
             streamStatus.style.color = '#f0b040';
+            levelDisplay.textContent = '--';
 
             channelFeedback.classList.remove('show');
 
@@ -634,7 +716,7 @@
         }
 
         // ============================================
-        // BUFFER MANAGER (deep pre-roll + deep steady-state)
+        // BUFFER MANAGER — adaptive per-channel
         // ============================================
         let bufferWatchdog = null;
         let bufferDeadline = null;
@@ -658,35 +740,34 @@
             if (bufferDeadline) { clearTimeout(bufferDeadline); bufferDeadline = null; }
         }
 
+        // Pick the highest level that fits our budget. Returns -1 if none fit.
+        function pickBestLevel(hls, budgetKbps) {
+            if (!hls.levels || !hls.levels.length) return -1;
+            let best = -1;
+            for (let i = 0; i < hls.levels.length; i++) {
+                if (hls.levels[i].bitrate / 1000 <= budgetKbps) best = i;
+            }
+            return best;
+        }
+
+        // Éco mode: pin level 0 both as current and as the ABR ceiling.
         function applyLowDataToHls(hls) {
             if (!hls) return;
             const pin = () => {
-                try {
-                    if (Array.isArray(hls.levels) && hls.levels.length > 0) {
-                        hls.currentLevel = 0;
-                    }
-                } catch (e) { console.warn('level pin failed', e); }
+                if (Array.isArray(hls.levels) && hls.levels.length > 0) {
+                    try { hls.autoLevelCapping = 0; } catch (e) {}
+                    try { hls.currentLevel = 0; } catch (e) {}
+                }
             };
-            if (Array.isArray(hls.levels) && hls.levels.length > 0) pin();
+            if (hls.levels && hls.levels.length > 0) pin();
             else hls.once(Hls.Events.MANIFEST_PARSED, pin);
+            hls.on(Hls.Events.LEVELS_UPDATED, pin);
         }
 
         function restoreAutoLevels(hls) {
             if (!hls) return;
             try { hls.currentLevel = -1; } catch (e) {}
             try { hls.autoLevelCapping = -1; } catch (e) {}
-        }
-
-        // Cap ABR at the highest level that fits SUSTAINED_KBPS.
-        // ABR may still drop below this if bandwidth sags, but it will
-        // never climb above — that's what kills smooth playback.
-        function capAbr(hls) {
-            if (!hls || !Array.isArray(hls.levels) || hls.levels.length === 0) return;
-            let best = 0;
-            for (let i = 0; i < hls.levels.length; i++) {
-                if (hls.levels[i].bitrate / 1000 <= SUSTAINED_KBPS) best = i;
-            }
-            try { hls.autoLevelCapping = best; } catch (e) {}
         }
 
         function startBuffer(url) {
@@ -698,11 +779,13 @@
             bufferPlayRequested = false;
             bufferStartTs = performance.now();
 
-            const target = getEffectiveTarget();
+            // Provisional target until manifest tells us the real bitrate
+            let target = getEffectiveTarget();
+            let ceiling = Math.max(target * 2, 30);
 
             bufferOverlay.classList.add('active');
             bufferFill.style.width = '0%';
-            bufferText.textContent = 'Pré-buffering ' + target + 's';
+            bufferText.textContent = 'Analyse du flux…';
             bufferTimer.textContent = `0 / ${target}s`;
             targetBufferDisplay.textContent = target + 's';
 
@@ -710,19 +793,15 @@
                 state.hls = new Hls({
                     startLevel: -1,
                     capLevelToPlayerSize: true,
-                    // assume what we can sustain, not burst
-                    abrEwmaDefaultEstimate: SUSTAINED_KBPS * 1000,
-                    // deep ceilings — HLS.js hoards during good moments
-                    maxBufferLength: Math.max(target * 2, 60),
-                    maxMaxBufferLength: Math.max(target * 3, 120),
+                    abrEwmaDefaultEstimate: state.lowDataMode ? 400000 : SUSTAINED_KBPS * 1000,
+                    maxBufferLength: ceiling,
+                    maxMaxBufferLength: ceiling * 2,
                     maxBufferSize: 60 * 1000 * 1000,
                     backBufferLength: 15,
-                    // stay further behind live edge = more cushion
                     liveSyncDurationCount: 6,
                     maxFragLookUpTolerance: 0.25,
                     enableWorker: true,
                     lowLatencyMode: false,
-                    // patient timeouts for slow links
                     manifestLoadingTimeOut: 25000,
                     manifestLoadingMaxRetry: 5,
                     levelLoadingTimeOut: 25000,
@@ -733,12 +812,78 @@
                 state.hls.loadSource(url);
                 state.hls.attachMedia(video);
 
-                // Cap ABR as soon as manifest is parsed (and again after each level update)
                 state.hls.on(Hls.Events.MANIFEST_PARSED, () => {
-                    capAbr(state.hls);
-                    if (state.lowDataMode) applyLowDataToHls(state.hls);
+                    const hls = state.hls;
+                    if (!hls) return;
+
+                    // Éco: pin lowest, no matter what
+                    if (state.lowDataMode) {
+                        applyLowDataToHls(hls);
+                        state.currentProfile = { preroll: 10, ceiling: 30 };
+                        target = 10;
+                        ceiling = 30;
+                        try {
+                            hls.config.maxBufferLength = 30;
+                            hls.config.maxMaxBufferLength = 60;
+                        } catch (e) {}
+                        bufferText.textContent = `Pré-buffering ${target}s (Éco)`;
+                        targetBufferDisplay.textContent = target + 's';
+                        updateLevelDisplay(hls);
+                        return;
+                    }
+
+                    const best = pickBestLevel(hls, SUSTAINED_KBPS);
+                    const lowestKbps = hls.levels && hls.levels.length
+                        ? Math.round(hls.levels[0].bitrate / 1000) : 0;
+
+                    if (best === -1 && !state.forceCurrent) {
+                        // Every level exceeds budget: fail fast, show overlay
+                        if (state.bufferingActive) {
+                            state.bufferingActive = false;
+                            teardownBufferWatchers();
+                            bufferOverlay.classList.remove('active');
+                        }
+                        showHeavyOverlay(lowestKbps, url);
+                        return;
+                    }
+
+                    // Apply ABR cap and per-channel profile
+                    const chosenIdx = (best === -1) ? 0 : best;
+                    try { hls.autoLevelCapping = chosenIdx; } catch (e) {}
+                    try { hls.currentLevel = chosenIdx; } catch (e) {}
+
+                    const chosenKbps = Math.round(hls.levels[chosenIdx].bitrate / 1000);
+                    const profile = profileFor(chosenKbps);
+                    state.currentProfile = profile;
+                    target = profile.preroll;
+                    ceiling = profile.ceiling;
+                    try {
+                        hls.config.maxBufferLength = ceiling;
+                        hls.config.maxMaxBufferLength = Math.max(ceiling * 2, 60);
+                    } catch (e) {}
+
+                    bufferText.textContent = `Pré-buffering ${target}s`;
+                    bufferTimer.textContent = `0 / ${target}s`;
+                    targetBufferDisplay.textContent = target + 's';
+                    updateLevelDisplay(hls);
+
+                    // Restart the watchdog with the new target
+                    restartWatchdog(target);
                 });
-                state.hls.on(Hls.Events.LEVELS_UPDATED, () => capAbr(state.hls));
+
+                state.hls.on(Hls.Events.LEVELS_UPDATED, () => {
+                    const hls = state.hls;
+                    if (!hls || state.lowDataMode) return;
+                    if (!state.currentProfile) return;
+                    // Re-apply the same cap if new levels appeared
+                    const best = pickBestLevel(hls, SUSTAINED_KBPS);
+                    if (best !== -1) {
+                        try { hls.autoLevelCapping = best; } catch (e) {}
+                    }
+                    updateLevelDisplay(hls);
+                });
+
+                state.hls.on(Hls.Events.LEVEL_SWITCHED, () => updateLevelDisplay(state.hls));
 
                 state.hls.on(Hls.Events.ERROR, (evt, data) => {
                     if (data && data.fatal && state.bufferingActive) {
@@ -748,42 +893,53 @@
                         finishBuffer(true);
                     }
                 });
+
+                // Start provisional watchdog (will be restarted on manifest parse)
+                restartWatchdog(target);
             } else if (isHlsUrl(url) && video.canPlayType('application/vnd.apple.mpegurl')) {
                 video.src = url;
+                video.load();
+                restartWatchdog(target);
             } else {
                 video.src = url;
+                video.load();
+                restartWatchdog(target);
             }
-            video.load();
 
-            bufferWatchdog = setInterval(() => {
-                if (!state.bufferingActive) return;
+            function restartWatchdog(prerollTarget) {
+                teardownBufferWatchers();
+                const t = prerollTarget;
 
-                const ahead = bufferedAheadSeconds();
-                const elapsed = (performance.now() - bufferStartTs) / 1000;
+                bufferWatchdog = setInterval(() => {
+                    if (!state.bufferingActive) return;
 
-                const shown = Math.min(ahead, target);
-                const pct = Math.round((shown / target) * 100);
-                bufferFill.style.width = pct + '%';
-                bufferTimer.textContent = `${shown.toFixed(1)} / ${target}s`;
+                    const ahead = bufferedAheadSeconds();
+                    const elapsed = (performance.now() - bufferStartTs) / 1000;
 
-                statBufferTime.textContent = ahead.toFixed(1) + 's';
-                statBufferProgress.textContent = pct + '%';
-                currentBufferDisplay.textContent = ahead.toFixed(1) + 's';
+                    const shown = Math.min(ahead, t);
+                    const pct = Math.round((shown / t) * 100);
+                    bufferFill.style.width = pct + '%';
+                    bufferTimer.textContent = `${shown.toFixed(1)} / ${t}s`;
 
-                if (ahead >= target && video.readyState >= 2) {
-                    finishBuffer(false);
-                }
+                    statBufferTime.textContent = ahead.toFixed(1) + 's';
+                    statBufferProgress.textContent = pct + '%';
+                    currentBufferDisplay.textContent = ahead.toFixed(1) + 's';
 
-                // very patient fallback — for smoothness we'd rather keep waiting
-                if (elapsed > target + 60) {
-                    console.warn('Buffer watchdog timeout — starting with', ahead.toFixed(1), 's ahead');
-                    finishBuffer(false);
-                }
-            }, 250);
+                    if (ahead >= t && video.readyState >= 2) {
+                        finishBuffer(false);
+                    }
 
-            bufferDeadline = setTimeout(() => {
-                if (state.bufferingActive) finishBuffer(false);
-            }, (target + 90) * 1000);
+                    // Patience scales with target: give plenty of time to fill
+                    if (elapsed > t + 60) {
+                        console.warn('Buffer watchdog timeout — starting with', ahead.toFixed(1), 's ahead');
+                        finishBuffer(false);
+                    }
+                }, 250);
+
+                bufferDeadline = setTimeout(() => {
+                    if (state.bufferingActive) finishBuffer(false);
+                }, (t + 90) * 1000);
+            }
 
             function finishBuffer(failed) {
                 if (!state.bufferingActive) return;
@@ -808,14 +964,12 @@
                     playIcon.className = 'fas fa-pause';
                     streamStatus.textContent = 'En direct';
                     streamStatus.style.color = '#6effc0';
-                    // Lock steady-state ceiling at 2× target (so it keeps
-                    // refilling toward ~60s ahead, never draining to 0)
-                    if (state.hls) {
-                        try {
-                            state.hls.config.maxBufferLength = Math.max(target * 2, 60);
-                            state.hls.config.maxMaxBufferLength = Math.max(target * 3, 120);
-                        } catch (e) {}
-                    }
+                    state.watchStartTs = performance.now();
+                    state.stallCount = 0;
+
+                    // Schedule verdict check at 30s of playback
+                    if (state.verdictTimer) clearTimeout(state.verdictTimer);
+                    state.verdictTimer = setTimeout(() => evaluateVerdict(), 30000);
                 }).catch(() => {
                     state.isPlaying = false;
                     playIcon.className = 'fas fa-play';
@@ -825,6 +979,51 @@
             }
         }
 
+        function updateLevelDisplay(hls) {
+            if (!hls) { levelDisplay.textContent = '--'; return; }
+            const idx = hls.currentLevel;
+            if (idx >= 0 && hls.levels && hls.levels[idx]) {
+                const kbps = Math.round(hls.levels[idx].bitrate / 1000);
+                levelDisplay.textContent = `${kbps} kbps`;
+            } else {
+                levelDisplay.textContent = 'auto';
+            }
+        }
+
+        // ============================================
+        // HEAVY OVERLAY + VERDICT
+        // ============================================
+        function showHeavyOverlay(lowestKbps, url) {
+            heavyDetail.textContent =
+                `Débit minimum ${lowestKbps} kbps — supérieur à ce que votre connexion peut soutenir (${SUSTAINED_KBPS} kbps). ` +
+                `Cette chaîne va probablement saccader.`;
+            heavyOverlay.classList.add('active');
+            streamStatus.textContent = 'Trop lourd';
+            streamStatus.style.color = '#ff8080';
+            state.watchChannelUrl = url;
+            markChannelVerdict(url, 'heavy');
+        }
+
+        function evaluateVerdict() {
+            if (!state.watchChannelUrl) return;
+            const avgBuffer = bufferedAheadSeconds();
+            const stalls = state.stallCount;
+            const verdict = (stalls <= 1 && avgBuffer > 5) ? 'ok' :
+                            (stalls <= 3) ? 'marginal' : 'heavy';
+            markChannelVerdict(state.watchChannelUrl, verdict);
+        }
+
+        video.addEventListener('waiting', () => {
+            if (!state.isPlaying) return;
+            const now = performance.now();
+            if (now - state.lastStallTs < 1500) return;  // debounce
+            state.lastStallTs = now;
+            state.stallCount++;
+        });
+
+        // ============================================
+        // OVERLAY / NAV / CONTROLS
+        // ============================================
         function showOverlay() {
             playerOverlay.classList.add('active');
             clearTimeout(state.overlayTimer);
@@ -886,27 +1085,35 @@
             else volIcon.className = 'fas fa-volume-up';
         }
 
-        // Éco: mutate the live HLS instance. Pin lowest, keep 30s profile.
+        // Éco: 4-way mode — pin level 0, cap ABR at 0, 10s pre-roll, 30s ceiling.
+        // Mutates live instance. Never re-buffers. Never touches autoLevelEnabled.
         function setLowDataMode(on) {
             state.lowDataMode = !!on;
             lowDataBtn.classList.toggle('active', state.lowDataMode);
-            perfMode.textContent = state.lowDataMode ? 'Éco (qualité basse)' : 'Auto (HLS/MP4)';
+            perfMode.textContent = state.lowDataMode ? 'Éco (stabilité max)' : 'Auto (adaptatif)';
 
             if (state.hls) {
                 if (state.lowDataMode) {
                     applyLowDataToHls(state.hls);
                     try {
-                        state.hls.config.maxBufferLength = 60;
-                        state.hls.config.maxMaxBufferLength = 120;
+                        state.hls.config.maxBufferLength = 30;
+                        state.hls.config.maxMaxBufferLength = 60;
+                        state.hls.config.maxBufferSize = 25 * 1000 * 1000;
+                        state.hls.config.abrEwmaDefaultEstimate = 400000;
                     } catch (e) {}
+                    state.currentProfile = { preroll: 10, ceiling: 30 };
+                    targetBufferDisplay.textContent = '10s';
+                    updateLevelDisplay(state.hls);
                 } else {
                     restoreAutoLevels(state.hls);
                     try {
-                        const t = getEffectiveTarget();
-                        state.hls.config.maxBufferLength = Math.max(t * 2, 60);
-                        state.hls.config.maxMaxBufferLength = Math.max(t * 3, 120);
-                        capAbr(state.hls);
+                        const budget = SUSTAINED_KBPS;
+                        const best = pickBestLevel(state.hls, budget);
+                        if (best !== -1) state.hls.autoLevelCapping = best;
+                        state.hls.config.abrEwmaDefaultEstimate = SUSTAINED_KBPS * 1000;
                     } catch (e) {}
+                    state.currentProfile = null;
+                    updateLevelDisplay(state.hls);
                 }
             }
         }
@@ -942,6 +1149,7 @@
             if (e.key === 'ArrowRight') { e.preventDefault(); video.volume = Math.min(1, video.volume + 0.05); volumeSlider.value = video.volume; updateVolumeIcon(); return; }
             if (e.key === 'Escape') {
                 channelFeedback.classList.remove('show');
+                heavyOverlay.classList.remove('active');
                 digitBuffer = '';
                 clearTimeout(digitTimer);
                 return;
@@ -989,6 +1197,18 @@
             manualBufferBtn.addEventListener('click', manualBuffer);
             fsBtn.addEventListener('click', toggleFullscreen);
             lowDataBtn.addEventListener('click', () => setLowDataMode(!state.lowDataMode));
+
+            forceBtn.addEventListener('click', () => {
+                state.forceCurrent = true;
+                heavyOverlay.classList.remove('active');
+                if (state.filtered[state.currentIndex]) {
+                    selectChannel(state.currentIndex);
+                }
+            });
+            skipBtn.addEventListener('click', () => {
+                heavyOverlay.classList.remove('active');
+                navChannel(1);
+            });
 
             document.addEventListener('fullscreenchange', () => {
                 document.body.classList.toggle('fullscreen', !!document.fullscreenElement);
