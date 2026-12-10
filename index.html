@@ -52,10 +52,37 @@
         .logo .live-chip::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #ff4d4d; box-shadow: 0 0 8px #ff4d4d; animation: livePulse 1.6s infinite; }
         @keyframes livePulse { 0%,100% { opacity: 0.6; } 50% { opacity: 1; } }
 
-        .top-controls { display: flex; align-items: center; gap: 12px; }
+        .top-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
         .icon-btn { background: rgba(0, 40, 50, 0.4); border: 1px solid var(--border); color: var(--text-dim); width: 40px; height: 40px; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; flex-shrink: 0; font-size: 15px; }
         .icon-btn:hover { color: #fff; border-color: var(--border-strong); background: rgba(0, 255, 200, 0.08); }
         .icon-btn[aria-pressed="true"] { color: var(--green); border-color: var(--border-strong); background: rgba(0, 255, 200, 0.12); }
+
+        /* ---------- QUALITY TIER SELECTOR ---------- */
+        .quality-wrap { position: relative; }
+        .quality-btn { background: rgba(0, 40, 50, 0.4); border: 1px solid var(--border); color: var(--text-dim); padding: 0 14px; height: 40px; border-radius: 12px; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; transition: 0.2s; white-space: nowrap; }
+        .quality-btn:hover { color: #fff; border-color: var(--border-strong); background: rgba(0, 255, 200, 0.08); }
+        .quality-btn[aria-expanded="true"] { border-color: var(--border-strong); background: rgba(0, 255, 200, 0.1); color: var(--green); }
+        .quality-btn i.fa-signal { color: var(--green); font-size: 13px; }
+        .quality-btn .q-label { font-weight: 600; }
+        .quality-btn .q-hint { font-size: 10px; color: var(--text-faint); margin-left: 2px; font-weight: 400; }
+        .quality-btn.eco .q-label { color: #6effc0; }
+        .quality-btn.quality .q-label { color: var(--amber); }
+
+        .quality-popover { position: absolute; top: calc(100% + 8px); right: 0; z-index: 50; background: rgba(0, 12, 18, 0.96); backdrop-filter: blur(14px); border: 1px solid var(--border-strong); border-radius: 14px; padding: 10px; min-width: 240px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6); display: none; }
+        .quality-popover.active { display: block; animation: slideDown 0.18s ease; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+        .quality-option { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; cursor: pointer; transition: 0.15s; border: 1px solid transparent; margin: 2px 0; }
+        .quality-option:hover { background: rgba(0, 255, 200, 0.06); border-color: var(--border); }
+        .quality-option.active { background: rgba(0, 255, 200, 0.1); border-color: var(--border-strong); }
+        .quality-option .q-icon { width: 32px; height: 32px; border-radius: 8px; background: rgba(0, 30, 40, 0.5); display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+        .quality-option.eco .q-icon { color: #6effc0; }
+        .quality-option.balance .q-icon { color: var(--green); }
+        .quality-option.quality .q-icon { color: var(--amber); }
+        .quality-option .q-info { flex: 1; min-width: 0; }
+        .quality-option .q-name { font-size: 13px; font-weight: 600; color: var(--text); }
+        .quality-option .q-desc { font-size: 11px; color: var(--text-faint); margin-top: 2px; }
+        .quality-option .q-check { color: var(--green); font-size: 14px; opacity: 0; }
+        .quality-option.active .q-check { opacity: 1; }
 
         /* ---------- DATA COUNTER ---------- */
         .data-counter-wrap { position: relative; }
@@ -189,7 +216,6 @@
         /* ---------- HEAVY BANNER ---------- */
         .heavy-banner { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); z-index: 31; background: rgba(60, 30, 5, 0.95); border: 1px solid rgba(255, 180, 0, 0.5); color: #f0c060; padding: 12px 18px; border-radius: 14px; backdrop-filter: blur(8px); display: none; align-items: center; gap: 12px; max-width: min(640px, 90vw); box-shadow: 0 6px 30px rgba(0, 0, 0, 0.5); font-size: 13px; }
         .heavy-banner.active { display: flex; animation: slideDown 0.3s ease; }
-        @keyframes slideDown { from { opacity: 0; transform: translate(-50%, -20px); } to { opacity: 1; transform: translate(-50%, 0); } }
         .heavy-banner i { font-size: 18px; color: var(--amber); flex-shrink: 0; }
         .heavy-banner .hb-text { flex: 1; line-height: 1.4; }
         .heavy-banner .hb-text strong { color: #ffd080; }
@@ -198,30 +224,17 @@
 
         /* ---------- CHANNEL NUMBER FEEDBACK ---------- */
         .channel-feedback {
-            position: absolute;
-            top: 50%;
-            left: 50%;
+            position: absolute; top: 50%; left: 50%;
             transform: translate(-50%, -50%) scale(0.8);
-            background: rgba(0, 15, 20, 0.92);
-            border: 2px solid var(--green);
-            border-radius: 20px;
-            padding: 20px 48px;
-            font-size: 52px;
-            font-weight: 700;
-            color: #fff;
-            z-index: 40;
-            display: none;
-            backdrop-filter: blur(10px);
+            background: rgba(0, 15, 20, 0.92); border: 2px solid var(--green);
+            border-radius: 20px; padding: 20px 48px;
+            font-size: 52px; font-weight: 700; color: #fff;
+            z-index: 40; display: none; backdrop-filter: blur(10px);
             box-shadow: 0 0 70px rgba(79, 240, 176, 0.35), 0 10px 40px rgba(0, 0, 0, 0.6);
-            letter-spacing: 8px;
-            font-variant-numeric: tabular-nums;
-            opacity: 0;
-            pointer-events: none;
+            letter-spacing: 8px; font-variant-numeric: tabular-nums;
+            opacity: 0; pointer-events: none;
         }
-        .channel-feedback.show {
-            display: block;
-            animation: fadePop 0.22s ease forwards;
-        }
+        .channel-feedback.show { display: block; animation: fadePop 0.22s ease forwards; }
         @keyframes fadePop {
             0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
             100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
@@ -322,10 +335,14 @@
         body.fullscreen .fs-btn { bottom: 32px; right: 32px; }
 
         /* ---------- RESPONSIVE ---------- */
+        @media (max-width: 1200px) {
+            .quality-btn .q-hint { display: none; }
+        }
         @media (max-width: 1100px) {
             .info-panel { width: 240px; }
             .volume-wrap input[type="range"] { width: 80px; }
             .data-counter { padding: 0 8px; font-size: 11px; }
+            .quality-btn { padding: 0 10px; font-size: 11px; }
         }
         @media (max-width: 900px) {
             .info-panel { display: none; }
@@ -333,6 +350,8 @@
             .preview-logo { width: 140px; height: 140px; font-size: 44px; }
             .preview-name { font-size: 18px; }
             .data-counter .data-label { display: none; }
+            .quality-btn .q-label { display: none; }
+            .quality-btn .q-short { display: inline; }
         }
         @media (max-width: 720px) {
             .sidebar { position: absolute; top: 0; left: 0; height: 100%; z-index: 30; box-shadow: 4px 0 30px rgba(0, 0, 0, 0.5); }
@@ -347,10 +366,17 @@
             .preview-logo { width: 120px; height: 120px; font-size: 38px; }
             .preview-card { padding: 20px 24px; }
             .channel-feedback { font-size: 40px; padding: 16px 32px; }
+            .quality-btn { padding: 0 8px; }
         }
         @media (prefers-reduced-motion: reduce) {
             .marquee-track, .buffer-spinner, .viewer-badge .dot, .logo .live-chip::before, .chip--live::before, .tag-live::before, .play-dot, .preview-card, .channel-feedback.show { animation: none !important; }
         }
+
+        /* Short label shown only on narrow screens */
+        .quality-btn .q-short { display: none; }
+        .quality-btn .q-short.eco    { color: #6effc0; }
+        .quality-btn .q-short.balance { color: var(--green); }
+        .quality-btn .q-short.quality { color: var(--amber); }
     </style>
 </head>
 <body>
@@ -383,8 +409,45 @@
                     <button data-buffer="30">30s</button>
                 </div>
             </div>
+
+            <!-- QUALITY TIER SELECTOR -->
+            <div class="quality-wrap">
+                <button class="quality-btn" id="qualityBtn" aria-haspopup="listbox" aria-expanded="false" title="Qualité et consommation de données">
+                    <i class="fas fa-signal"></i>
+                    <span class="q-label" id="qLabel">Équilibré</span>
+                    <span class="q-short" id="qShort">Équil.</span>
+                    <i class="fas fa-chevron-down" style="font-size:10px;opacity:0.6;"></i>
+                </button>
+                <div class="quality-popover" id="qualityPopover" role="listbox" aria-label="Niveau de qualité">
+                    <div class="quality-option eco" data-tier="eco" role="option">
+                        <div class="q-icon"><i class="fas fa-leaf"></i></div>
+                        <div class="q-info">
+                            <div class="q-name">Économie</div>
+                            <div class="q-desc">~2–3 MB/min · 360p · priorité data</div>
+                        </div>
+                        <i class="fas fa-check q-check"></i>
+                    </div>
+                    <div class="quality-option balance active" data-tier="balance" role="option">
+                        <div class="q-icon"><i class="fas fa-scale-balanced"></i></div>
+                        <div class="q-info">
+                            <div class="q-name">Équilibré</div>
+                            <div class="q-desc">~4–5 MB/min · 480p · compromis</div>
+                        </div>
+                        <i class="fas fa-check q-check"></i>
+                    </div>
+                    <div class="quality-option quality" data-tier="quality" role="option">
+                        <div class="q-icon"><i class="fas fa-gem"></i></div>
+                        <div class="q-info">
+                            <div class="q-name">Qualité</div>
+                            <div class="q-desc">~6–7 MB/min · HD · priorité image</div>
+                        </div>
+                        <i class="fas fa-check q-check"></i>
+                    </div>
+                </div>
+            </div>
+
             <button class="lowdata-btn icon-btn" id="lowDataBtn" title="Mode économie de données" aria-pressed="false" style="width:auto;padding:0 14px;gap:6px;font-size:12px;font-weight:600;">
-                <i class="fas fa-leaf"></i> Éco
+                <i class="fas fa-feather"></i> Éco
             </button>
             <div class="data-counter-wrap">
                 <button class="data-counter" id="dataCounter" title="Données utilisées" aria-haspopup="true" aria-expanded="false">
@@ -546,24 +609,33 @@
         "use strict";
 
         // ============================================
-        // CONFIGURATION (unchanged)
+        // CONFIGURATION
         // ============================================
         const API_BASE_URL = window.location.hostname === 'localhost'
             ? 'http://localhost:3000/api'
             : '/api';
 
-        const PLAYLIST_URL = 'https://gist.githubusercontent.com/RalphDarbouze/7fc242ebfecbba4f6854becb8b8abc94/raw/bfa1199d19f34d397f6b698f128a5d1f6fb0f70b/gistfile1.txt';
+        const PLAYLIST_URL = 'https://gist.githubusercontent.com/RalphDarbouze/7fc242ebfecbba4f6854becb8b8abc94/raw/dc1e163689fb3086bd9848b6b6adced2d57d62ed/gistfile1.txt';
 
         const MIN_BUDGET_KBPS = 70;
         const MAX_BUDGET_KBPS = 33000;
-        const HEADROOM_RATIO = 0.60;
         const MEASURE_WINDOW = 5;
         const MEM_PREFIX = 'rubis:verdict:';
         const MEM_BUDGET = 'rubis:lastBudget';
         const MEM_DATA_TOTAL = 'rubis:dataTotal';
+        const MEM_TIER = 'rubis:qualityTier';
+
+        // Quality tiers: ratio = fraction of measured throughput we're willing to use
+        const QUALITY_TIERS = {
+            eco:     { ratio: 0.30, label: 'Économie', short: 'Éco.',   hint: '~2–3 MB/min' },
+            balance: { ratio: 0.50, label: 'Équilibré', short: 'Équil.', hint: '~4–5 MB/min' },
+            quality: { ratio: 0.70, label: 'Qualité',   short: 'Qual.',  hint: '~6–7 MB/min' },
+        };
+        let currentTier = 'balance';
+        try { const savedTier = localStorage.getItem(MEM_TIER); if (savedTier && QUALITY_TIERS[savedTier]) currentTier = savedTier; } catch (e) {}
 
         // ============================================
-        // VIEWER COUNTER (unchanged)
+        // VIEWER COUNTER
         // ============================================
         function generateSessionId() { return 'viewer_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9); }
         let sessionId = localStorage.getItem('rubisTvSessionId');
@@ -600,7 +672,7 @@
         }
 
         // ============================================
-        // STATE (added data accounting)
+        // STATE
         // ============================================
         const state = {
             channels: [], filtered: [], currentIndex: 0, isPlaying: false, volume: 0.75, targetBuffer: 15,
@@ -609,10 +681,7 @@
             watchStartTs: 0, watchChannelUrl: null, verdictTimer: null, currentProfile: null,
             measuredKbps: null, fragmentSpeeds: [],
             previewChannel: null, previewTimer: null,
-            // Data accounting
-            sessionBytes: 0,
-            channelBytes: 0,
-            totalBytes: 0,
+            sessionBytes: 0, channelBytes: 0, totalBytes: 0,
         };
         try { const saved = parseInt(localStorage.getItem(MEM_BUDGET) || '0', 10); if (saved > 0) state.measuredKbps = saved; } catch (e) {}
         try { const savedTotal = parseInt(localStorage.getItem(MEM_DATA_TOTAL) || '0', 10); if (savedTotal > 0) state.totalBytes = savedTotal; } catch (e) {}
@@ -642,9 +711,12 @@
         // Data counter
         const dataCounter = $('dataCounter'), dataValue = $('dataValue'), dataPopover = $('dataPopover');
         const popSession = $('popSession'), popTotal = $('popTotal'), popChannel = $('popChannel'), popReset = $('popReset');
+        // Quality tier
+        const qualityBtn = $('qualityBtn'), qualityPopover = $('qualityPopover');
+        const qLabel = $('qLabel'), qShort = $('qShort');
 
         // ============================================
-        // HELPERS (unchanged)
+        // HELPERS
         // ============================================
         function formatTime(s) { if (!s || isNaN(s) || !isFinite(s)) return 'LIVE'; const m = Math.floor(s / 60), sec = Math.floor(s % 60); return `${m}:${sec.toString().padStart(2, '0')}`; }
         function getInitials(name) { return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase(); }
@@ -654,10 +726,11 @@
         function isHlsUrl(url) { return /\.m3u8(\?|$)/i.test(url) || /m3u8/i.test(url); }
         function getDownlinkMbps() { const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection; if (conn && typeof conn.downlink === 'number' && conn.downlink > 0) return conn.downlink; return null; }
         function getBudgetKbps() {
-            if (state.measuredKbps && state.measuredKbps > 0) return Math.max(MIN_BUDGET_KBPS, Math.min(MAX_BUDGET_KBPS, Math.round(state.measuredKbps * HEADROOM_RATIO)));
+            const ratio = QUALITY_TIERS[currentTier].ratio;
+            if (state.measuredKbps && state.measuredKbps > 0) return Math.max(MIN_BUDGET_KBPS, Math.min(MAX_BUDGET_KBPS, Math.round(state.measuredKbps * ratio)));
             const dl = getDownlinkMbps();
-            if (dl !== null) return Math.max(MIN_BUDGET_KBPS, Math.min(MAX_BUDGET_KBPS, Math.round(dl * 1000 * HEADROOM_RATIO)));
-            return 800;
+            if (dl !== null) return Math.max(MIN_BUDGET_KBPS, Math.min(MAX_BUDGET_KBPS, Math.round(dl * 1000 * ratio)));
+            return Math.round(800 * ratio);
         }
         function updateBudgetUI() {
             budgetDisplay.textContent = getBudgetKbps();
@@ -670,7 +743,6 @@
         function formatMB(bytes) {
             if (!bytes || bytes <= 0) return '0.0 MB';
             const mb = bytes / (1024 * 1024);
-            if (mb < 10) return mb.toFixed(1) + ' MB';
             if (mb < 100) return mb.toFixed(1) + ' MB';
             if (mb < 1000) return Math.round(mb) + ' MB';
             return (mb / 1024).toFixed(2) + ' GB';
@@ -688,24 +760,52 @@
             popSession.textContent = formatMB(state.sessionBytes);
             popTotal.textContent = formatMB(state.totalBytes);
             popChannel.textContent = formatMB(state.channelBytes);
-            // Warn at 50 MB session, danger at 100 MB
             dataCounter.classList.toggle('warn', state.sessionBytes > 50 * 1024 * 1024 && state.sessionBytes <= 100 * 1024 * 1024);
             dataCounter.classList.toggle('danger', state.sessionBytes > 100 * 1024 * 1024);
         }
-        function resetChannelBytes() {
-            state.channelBytes = 0;
-            updateDataUI();
-        }
+        function resetChannelBytes() { state.channelBytes = 0; updateDataUI(); }
         function resetAllData() {
-            state.sessionBytes = 0;
-            state.channelBytes = 0;
-            state.totalBytes = 0;
+            state.sessionBytes = 0; state.channelBytes = 0; state.totalBytes = 0;
             try { localStorage.removeItem(MEM_DATA_TOTAL); } catch (e) {}
             updateDataUI();
         }
 
         // ============================================
-        // ADAPTIVE PROFILES (unchanged)
+        // QUALITY TIER UI
+        // ============================================
+        function updateQualityUI() {
+            const tier = QUALITY_TIERS[currentTier];
+            qLabel.textContent = tier.label;
+            qShort.textContent = tier.short;
+            qualityBtn.classList.remove('eco', 'quality');
+            if (currentTier === 'eco') qualityBtn.classList.add('eco');
+            else if (currentTier === 'quality') qualityBtn.classList.add('quality');
+            document.querySelectorAll('.quality-option').forEach(opt => {
+                opt.classList.toggle('active', opt.dataset.tier === currentTier);
+            });
+        }
+        function setQualityTier(tier) {
+            if (!QUALITY_TIERS[tier] || tier === currentTier) return;
+            currentTier = tier;
+            try { localStorage.setItem(MEM_TIER, tier); } catch (e) {}
+            updateQualityUI();
+            updateBudgetUI();
+            // Apply to live HLS instance if playing and not in Éco
+            if (state.hls && !state.lowDataMode) {
+                const best = pickBestLevel(state.hls, getBudgetKbps());
+                if (best !== -1) {
+                    try { state.hls.autoLevelCapping = best; } catch (e) {}
+                }
+                try { state.hls.config.abrEwmaDefaultEstimate = getBudgetKbps() * 1000; } catch (e) {}
+            }
+            // Re-buffer current channel so the new tier takes effect immediately
+            if (state.currentType === 'stream' && state.filtered[state.currentIndex]) {
+                manualBuffer();
+            }
+        }
+
+        // ============================================
+        // ADAPTIVE PROFILES
         // ============================================
         function profileFor(kbps) {
             if (kbps <= 200)  return { preroll: 8,  ceiling: 20 };
@@ -735,7 +835,7 @@
         }
 
         // ============================================
-        // THROUGHPUT MEASUREMENT (unchanged)
+        // THROUGHPUT MEASUREMENT
         // ============================================
         function recordFragmentSpeed(bytes, durationSec) {
             if (!bytes || !durationSec || durationSec <= 0) return;
@@ -754,7 +854,7 @@
         }
 
         // ============================================
-        // PER-CHANNEL VERDICT MEMORY (unchanged)
+        // PER-CHANNEL VERDICT MEMORY
         // ============================================
         function loadVerdict(url) { try { return localStorage.getItem(MEM_PREFIX + url); } catch (e) { return null; } }
         function saveVerdict(url, verdict) { try { localStorage.setItem(MEM_PREFIX + url, verdict); } catch (e) {} }
@@ -814,7 +914,7 @@
         }
 
         // ============================================
-        // RENDER (visual only)
+        // RENDER
         // ============================================
         function renderSkeleton() {
             channelList.innerHTML = '';
@@ -878,22 +978,19 @@
         }
 
         // ============================================
-        // HOVER PREVIEW (visual only)
+        // HOVER PREVIEW
         // ============================================
         function showPreview(ch) {
             if (!ch) return;
             clearTimeout(state.previewTimer);
             if (state.filtered[state.currentIndex] && state.filtered[state.currentIndex].url === ch.url && state.isPlaying) return;
-
             previewName.textContent = ch.name;
             previewGroup.textContent = ch.group;
             if (ch.tvgName || ch.tvgDescription) {
                 previewTvg.style.display = 'block';
                 previewTvg.textContent = ch.tvgName && ch.tvgDescription ? `${ch.tvgName} · ${ch.tvgDescription}`
                                        : ch.tvgName ? ch.tvgName : ch.tvgDescription;
-            } else {
-                previewTvg.style.display = 'none';
-            }
+            } else { previewTvg.style.display = 'none'; }
             if (ch.logo) {
                 previewLogo.innerHTML = `<img src="${ch.logo}" alt="" onerror="this.parentNode.textContent='${getInitials(ch.name)}'">`;
                 previewLogo.style.background = 'transparent';
@@ -911,13 +1008,13 @@
         }
 
         // ============================================
-        // MEDIA SOURCE SWITCHING (unchanged)
+        // MEDIA SOURCE SWITCHING
         // ============================================
         function showVideoMode() { state.currentType = 'stream'; video.classList.remove('hidden'); iframeWrap.classList.remove('active'); iframeNote.classList.remove('active'); iframePlayer.src = 'about:blank'; streamTypeChip.textContent = 'HLS / MP4'; streamTypeChip.className = 'status-chip status-chip--info'; }
         function showIframeMode(url) { state.currentType = 'iframe'; destroyHls(); video.pause(); video.removeAttribute('src'); video.load(); video.classList.add('hidden'); iframeWrap.classList.add('active'); iframeNote.classList.add('active'); iframePlayer.src = url; streamTypeChip.textContent = 'IFRAME'; streamTypeChip.className = 'status-chip status-chip--info'; heavyBanner.classList.remove('active'); }
 
         // ============================================
-        // PLAYBACK (added channelBytes reset)
+        // PLAYBACK
         // ============================================
         function selectChannel(index) {
             if (index < 0 || index >= state.filtered.length) return;
@@ -930,7 +1027,6 @@
             if (state.verdictTimer) { clearTimeout(state.verdictTimer); state.verdictTimer = null; }
             heavyBanner.classList.remove('active');
             hidePreview();
-            // Reset per-channel data counter (session/total keep accumulating)
             resetChannelBytes();
 
             document.querySelectorAll('.channel-item').forEach((el, i) => {
@@ -948,10 +1044,7 @@
                 tagTvg.style.display = 'block';
                 tagTvg.textContent = ch.tvgName && ch.tvgDescription ? `${ch.tvgName} · ${ch.tvgDescription}`
                                     : ch.tvgName ? ch.tvgName : ch.tvgDescription;
-            } else {
-                tagTvg.style.display = 'none';
-                tagTvg.textContent = '';
-            }
+            } else { tagTvg.style.display = 'none'; tagTvg.textContent = ''; }
 
             if (ch.logo) {
                 tagLogo.innerHTML = `<img src="${ch.logo}" alt="" onerror="this.parentNode.textContent='${getInitials(ch.name)}';">`;
@@ -983,7 +1076,7 @@
         function destroyHls() { if (state.hls) { try { state.hls.destroy(); } catch (e) {} state.hls = null; } }
 
         // ============================================
-        // BUFFER MANAGER (added data accounting in FRAG_LOADED and LEVEL_LOADED)
+        // BUFFER MANAGER
         // ============================================
         let bufferWatchdog = null, bufferDeadline = null, bufferStartTs = 0, bufferPlayRequested = false;
 
@@ -1051,7 +1144,6 @@
                 });
                 state.hls.loadSource(url); state.hls.attachMedia(video);
 
-                // Count bytes from each fragment (video + audio)
                 state.hls.on(Hls.Events.FRAG_LOADED, (evt, data) => {
                     if (!data || !data.frag || !data.payload) return;
                     const bytes = data.payload.byteLength || (data.frag.stats && data.frag.stats.total) || 0;
@@ -1063,12 +1155,8 @@
                     }
                 });
 
-                // Also count playlist manifest bytes
                 state.hls.on(Hls.Events.LEVEL_LOADED, (evt, data) => {
-                    if (data && data.details && data.details.totalduration) {
-                        // Rough estimate: manifest size is small (~2-10 KB per level load)
-                        addBytes(4096);
-                    }
+                    if (data && data.details && data.details.totalduration) addBytes(4096);
                 });
 
                 state.hls.on(Hls.Events.MANIFEST_PARSED, () => {
@@ -1177,7 +1265,7 @@
         }
 
         // ============================================
-        // VERDICT (unchanged)
+        // VERDICT
         // ============================================
         function evaluateVerdict() {
             if (!state.watchChannelUrl) return;
@@ -1194,7 +1282,7 @@
         });
 
         // ============================================
-        // OVERLAY / NAV / CONTROLS (unchanged)
+        // OVERLAY / NAV / CONTROLS
         // ============================================
         function showOverlay() {
             playerOverlay.classList.add('active');
@@ -1237,7 +1325,7 @@
             state.lowDataMode = !!on;
             lowDataBtn.classList.toggle('active', state.lowDataMode);
             lowDataBtn.setAttribute('aria-pressed', state.lowDataMode ? 'true' : 'false');
-            perfMode.textContent = state.lowDataMode ? 'Éco' : 'Auto';
+            perfMode.textContent = state.lowDataMode ? 'Éco' : 'Auto (' + QUALITY_TIERS[currentTier].label + ')';
             if (state.hls) {
                 if (state.lowDataMode) {
                     applyLowDataToHls(state.hls);
@@ -1253,7 +1341,7 @@
         }
 
         // ============================================
-        // KEYBOARD (unchanged)
+        // KEYBOARD
         // ============================================
         let digitBuffer = '', digitTimer = null;
         function handleDigit(digit) {
@@ -1276,7 +1364,12 @@
             if (e.key === 'ArrowDown') { e.preventDefault(); hidePreview(); navChannel(1); return; }
             if (e.key === 'ArrowLeft') { e.preventDefault(); video.volume = Math.max(0, video.volume - 0.05); volumeSlider.value = video.volume; updateVolumeIcon(); return; }
             if (e.key === 'ArrowRight') { e.preventDefault(); video.volume = Math.min(1, video.volume + 0.05); volumeSlider.value = video.volume; updateVolumeIcon(); return; }
-            if (e.key === 'Escape') { channelFeedback.classList.remove('show'); heavyBanner.classList.remove('active'); hidePreview(); dataPopover.classList.remove('active'); dataCounter.setAttribute('aria-expanded', 'false'); digitBuffer = ''; clearTimeout(digitTimer); return; }
+            if (e.key === 'Escape') {
+                channelFeedback.classList.remove('show'); heavyBanner.classList.remove('active'); hidePreview();
+                dataPopover.classList.remove('active'); dataCounter.setAttribute('aria-expanded', 'false');
+                qualityPopover.classList.remove('active'); qualityBtn.setAttribute('aria-expanded', 'false');
+                digitBuffer = ''; clearTimeout(digitTimer); return;
+            }
             if (e.key >= '1' && e.key <= '5' && digitBuffer.length === 0 && e.altKey) {
                 e.preventDefault();
                 const map = { '1': 5, '2': 10, '3': 15, '4': 20, '5': 30 }; const sec = map[e.key];
@@ -1298,23 +1391,46 @@
         });
 
         // ============================================
-        // DATA COUNTER POPOVER
+        // POPOVERS: DATA + QUALITY
         // ============================================
         dataCounter.addEventListener('click', (e) => {
             e.stopPropagation();
             const isOpen = dataPopover.classList.toggle('active');
             dataCounter.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            if (isOpen) { qualityPopover.classList.remove('active'); qualityBtn.setAttribute('aria-expanded', 'false'); }
+        });
+        qualityBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isOpen = qualityPopover.classList.toggle('active');
+            qualityBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            if (isOpen) { dataPopover.classList.remove('active'); dataCounter.setAttribute('aria-expanded', 'false'); }
         });
         document.addEventListener('click', (e) => {
-            if (!dataPopover.contains(e.target) && e.target !== dataCounter && !dataCounter.contains(e.target)) {
+            if (!dataPopover.contains(e.target) && !dataCounter.contains(e.target)) {
                 dataPopover.classList.remove('active');
                 dataCounter.setAttribute('aria-expanded', 'false');
+            }
+            if (!qualityPopover.contains(e.target) && !qualityBtn.contains(e.target)) {
+                qualityPopover.classList.remove('active');
+                qualityBtn.setAttribute('aria-expanded', 'false');
             }
         });
         popReset.addEventListener('click', () => {
             resetAllData();
             dataPopover.classList.remove('active');
             dataCounter.setAttribute('aria-expanded', 'false');
+        });
+        // Quality options
+        document.querySelectorAll('.quality-option').forEach(opt => {
+            opt.addEventListener('click', () => {
+                setQualityTier(opt.dataset.tier);
+                qualityPopover.classList.remove('active');
+                qualityBtn.setAttribute('aria-expanded', 'false');
+            });
+            opt.tabIndex = 0;
+            opt.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setQualityTier(opt.dataset.tier); qualityPopover.classList.remove('active'); qualityBtn.setAttribute('aria-expanded', 'false'); }
+            });
         });
 
         // ============================================
@@ -1323,6 +1439,10 @@
         function init() {
             checkServerStatus().then(() => initViewerCounter());
             loadPlaylist();
+
+            // Initialize tier UI from localStorage
+            updateQualityUI();
+            perfMode.textContent = 'Auto (' + QUALITY_TIERS[currentTier].label + ')';
 
             playBtn.addEventListener('click', togglePlay);
             prevBtn.addEventListener('click', () => { hidePreview(); navChannel(-1); showOverlay(); });
@@ -1386,9 +1506,7 @@
             document.addEventListener('mousemove', showOverlay);
             document.addEventListener('touchstart', showOverlay);
 
-            // Initialize data counter UI from localStorage
             updateDataUI();
-
             setTimeout(showOverlay, 500);
             updateVolumeIcon();
         }
