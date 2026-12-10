@@ -494,11 +494,16 @@
         const RATE_WINDOW_MS = 60000;   // rolling window for MB/min
         const RATE_MIN_SPAN_MS = 10000; // don't extrapolate from less than 10s of data
 
+        // Each tier is a hard DATA cap (MB/min), not a share of bandwidth.
+        // targetMBmin -> max stream bitrate; maxMBmin -> enforcement ceiling; maxBuffer -> seconds kept ahead
         const QUALITY_TIERS = {
-            eco:     { ratio: 0.30, label: 'Économie', short: 'Éco.',   hint: '~2–3 MB/min', maxMBmin: 3 },
-            balance: { ratio: 0.50, label: 'Équilibré', short: 'Équil.', hint: '~4–5 MB/min', maxMBmin: 5 },
-            quality: { ratio: 0.70, label: 'Qualité',   short: 'Qual.',  hint: '~6–7 MB/min', maxMBmin: 7 },
+            eco:     { label: 'Économie',  short: 'Éco.',   hint: '~2–3 MB/min', targetMBmin: 2.5, maxMBmin: 3, maxBuffer: 20 },
+            balance: { label: 'Équilibré', short: 'Équil.', hint: '~4–5 MB/min', targetMBmin: 4.5, maxMBmin: 5, maxBuffer: 30 },
+            quality: { label: 'Qualité',   short: 'Qual.',  hint: '~6–7 MB/min', targetMBmin: 6.5, maxMBmin: 7, maxBuffer: 40 },
         };
+        const BANDWIDTH_SAFETY = 0.85; // never pick a level above 85% of measured speed
+        function mbminToKbps(mbmin) { return Math.round(mbmin * 1024 * 1024 * 8 / 60 / 1000); }
+        function kbpsToMBmin(kbps) { return kbps * 1000 * 60 / 8 / (1024 * 1024); }
         let currentTier = 'balance';
         try { const savedTier = localStorage.getItem(MEM_TIER); if (savedTier && QUALITY_TIERS[savedTier]) currentTier = savedTier; } catch (e) {}
 
@@ -535,6 +540,7 @@
             previewTimer: null,
             sessionBytes: 0, channelBytes: 0, totalBytes: 0,
             byteLog: [], rateAnchorTs: 0, sessionFirstByteTs: 0,
+            capPenalty: 0, capWarned: false,
         };
         try { const saved = parseInt(localStorage.getItem(MEM_BUDGET) || '0', 10); if (saved > 0) state.measuredKbps = saved; } catch (e) {}
         try { const savedTotal = parseInt(localStorage.getItem(MEM_DATA_TOTAL) || '0', 10); if (savedTotal > 0) state.totalBytes = savedTotal; } catch (e) {}
@@ -570,12 +576,62 @@
         updateClock(); setInterval(updateClock, 30000);
         function isHlsUrl(url) { return /\.m3u8(\?|$)/i.test(url) || /m3u8/i.test(url); }
         function getDownlinkMbps() { const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection; if (conn && typeof conn.downlink === 'number' && conn.downlink > 0) return conn.downlink; return null; }
-        function getBudgetKbps() {
-            const ratio = QUALITY_TIERS[currentTier].ratio;
-            if (state.measuredKbps && state.measuredKbps > 0) return Math.max(MIN_BUDGET_KBPS, Math.min(MAX_BUDGET_KBPS, Math.round(state.measuredKbps * ratio)));
+        function getBandwidthKbps() {
+            if (state.measuredKbps && state.measuredKbps > 0) return state.measuredKbps * BANDWIDTH_SAFETY;
             const dl = getDownlinkMbps();
-            if (dl !== null) return Math.max(MIN_BUDGET_KBPS, Math.min(MAX_BUDGET_KBPS, Math.round(dl * 1000 * ratio)));
-            return Math.round(800 * ratio);
+            if (dl !== null) return dl * 1000 * BANDWIDTH_SAFETY;
+            return 800;
+        }
+        // Budget = the LOWER of (data cap of the tier) and (what the connection can carry)
+        function getBudgetKbps() {
+            const tierKey = state.lowDataMode ? 'eco' : currentTier;
+            const dataCap = mbminToKbps(QUALITY_TIERS[tierKey].targetMBmin);
+            return Math.max(MIN_BUDGET_KBPS, Math.min(MAX_BUDGET_KBPS, Math.round(Math.min(dataCap, getBandwidthKbps()))));
+        }
+        function getTierMaxBuffer() { return QUALITY_TIERS[state.lowDataMode ? 'eco' : currentTier].maxBuffer; }
+
+        // Pin HLS to the best level that fits the budget, minus any step-downs from enforcement.
+        // Uses nextLevel (switch at next segment) instead of currentLevel (which flushes and re-downloads the buffer).
+        function applyTierCap() {
+            const hls = state.hls;
+            if (!hls || !hls.levels || !hls.levels.length) return;
+            let idx;
+            if (state.lowDataMode) idx = 0;
+            else {
+                const best = pickBestLevel(hls, getBudgetKbps());
+                idx = Math.max(0, (best === -1 ? 0 : best) - state.capPenalty);
+            }
+            try { hls.autoLevelCapping = idx; } catch (e) {}
+            try { if (hls.loadLevel !== idx || hls.manualLevel !== idx) hls.nextLevel = idx; } catch (e) {}
+            try {
+                const maxBuf = Math.min(getTierMaxBuffer(), (state.currentProfile && state.currentProfile.ceiling) || 999);
+                hls.config.maxBufferLength = maxBuf;
+                hls.config.maxMaxBufferLength = maxBuf;
+            } catch (e) {}
+            updateLevelDisplay(hls);
+        }
+
+        // Every 5s: if the real measured MB/min is still above the tier ceiling, drop one quality level.
+        function enforceDataCap() {
+            const hls = state.hls;
+            if (state.currentType !== 'stream' || !hls || !state.isPlaying || !state.watchStartTs) return;
+            const now = performance.now();
+            const from = Math.max(now - RATE_WINDOW_MS, state.watchStartTs + 15000); // skip pre-buffer burst
+            if (now - from < 30000) return; // need 30s of steady data
+            let bytes = 0;
+            for (const e of state.byteLog) if (e.t >= from) bytes += e.b;
+            const rate = (bytes / (1024 * 1024)) / ((now - from) / 60000);
+            const limit = QUALITY_TIERS[state.lowDataMode ? 'eco' : currentTier].maxMBmin;
+            if (rate <= limit) return;
+            const capIdx = hls.autoLevelCapping;
+            if (capIdx > 0) {
+                state.capPenalty++;
+                applyTierCap();
+                state.watchStartTs = now; // wait for a fresh measurement before stepping again
+            } else if (!state.capWarned) {
+                state.capWarned = true;
+                showHeavyBanner(rate, limit, true);
+            }
         }
         function updateBudgetUI() {
             budgetDisplay.textContent = getBudgetKbps();
@@ -674,14 +730,10 @@
             updateTierUI();
             updateBudgetUI();
             updateRateUI();
-            if (state.hls && !state.lowDataMode) {
-                const best = pickBestLevel(state.hls, getBudgetKbps());
-                if (best !== -1) { try { state.hls.autoLevelCapping = best; } catch (e) {} }
-                try { state.hls.config.abrEwmaDefaultEstimate = getBudgetKbps() * 1000; } catch (e) {}
-            }
-            if (state.currentType === 'stream' && state.filtered[state.currentIndex]) {
-                manualBuffer();
-            }
+            // Switch quality in place at the next segment — no reload, so no re-downloading the pre-buffer
+            state.capPenalty = 0; state.capWarned = false;
+            if (state.watchStartTs) state.watchStartTs = performance.now();
+            applyTierCap();
         }
 
         function profileFor(kbps) {
@@ -721,10 +773,7 @@
             state.measuredKbps = sorted[Math.floor(sorted.length / 2)];
             try { localStorage.setItem(MEM_BUDGET, String(Math.round(state.measuredKbps))); } catch (e) {}
             updateBudgetUI();
-            if (state.hls && !state.lowDataMode) {
-                const best = pickBestLevel(state.hls, getBudgetKbps());
-                if (best !== -1) { try { state.hls.autoLevelCapping = best; } catch (e) {} }
-            }
+            if (state.hls && state.currentProfile) applyTierCap();
         }
 
         function loadVerdict(url) { try { return localStorage.getItem(MEM_PREFIX + url); } catch (e) { return null; } }
@@ -854,6 +903,7 @@
             const ch = state.filtered[index];
             if (!ch || !ch.url) return;
             state.currentProfile = null; state.stallCount = 0; state.lastStallTs = 0;
+            state.capPenalty = 0; state.capWarned = false; state.watchStartTs = 0;
             state.watchChannelUrl = ch.url;
             if (state.verdictTimer) { clearTimeout(state.verdictTimer); state.verdictTimer = null; }
             heavyBanner.classList.remove('active'); hidePreview(); resetChannelBytes();
@@ -913,13 +963,17 @@
         }
         function applyLowDataToHls(hls) {
             if (!hls) return;
-            const pin = () => { if (Array.isArray(hls.levels) && hls.levels.length > 0) { try { hls.autoLevelCapping = 0; } catch (e) {} try { hls.currentLevel = 0; } catch (e) {} } };
+            const pin = () => { if (Array.isArray(hls.levels) && hls.levels.length > 0) { try { hls.autoLevelCapping = 0; } catch (e) {} try { hls.nextLevel = 0; } catch (e) {} } };
             if (hls.levels && hls.levels.length > 0) pin(); else hls.once(Hls.Events.MANIFEST_PARSED, pin);
             hls.on(Hls.Events.LEVELS_UPDATED, pin);
         }
         function restoreAutoLevels(hls) { if (!hls) return; try { hls.currentLevel = -1; } catch (e) {} try { hls.autoLevelCapping = -1; } catch (e) {} }
-        function showHeavyBanner(lowestKbps, budget) {
-            heavyBannerText.innerHTML = `Cette chaîne décode en <strong>${lowestKbps} kbps</strong>, au-dessus de votre budget mesuré (<strong>${budget} kbps</strong>). Elle peut saccader. <em>Lecture autorisée.</em>`;
+        function showHeavyBanner(value, limit, isMBmin) {
+            if (isMBmin) {
+                heavyBannerText.innerHTML = `Cette chaîne consomme <strong>~${value.toFixed(1)} MB/min</strong> même en qualité minimale, au-dessus de votre limite (<strong>${limit} MB/min</strong>). Impossible de réduire davantage.`;
+            } else {
+                heavyBannerText.innerHTML = `La version la plus légère de cette chaîne utilise <strong>~${kbpsToMBmin(value).toFixed(1)} MB/min</strong> (${value} kbps), au-dessus de votre limite (<strong>~${kbpsToMBmin(limit).toFixed(1)} MB/min</strong>). <em>Lecture autorisée.</em>`;
+            }
             heavyBanner.classList.add('active');
             clearTimeout(showHeavyBanner._t);
             showHeavyBanner._t = setTimeout(() => heavyBanner.classList.remove('active'), 6000);
@@ -930,7 +984,8 @@
             state.bufferingActive = true; state.bufferReady = false; bufferPlayRequested = false;
             bufferStartTs = performance.now();
             let target = getEffectiveTarget();
-            let ceiling = Math.max(target * 2, 30);
+            let ceiling = Math.min(Math.max(target * 2, 30), getTierMaxBuffer());
+            target = Math.min(target, ceiling);
             const initialBudget = getBudgetKbps();
             bufferOverlay.classList.add('active'); bufferFill.style.width = '0%';
             bufferText.textContent = 'Analyse du flux…';
@@ -939,7 +994,7 @@
                 state.hls = new Hls({
                     startLevel: -1, capLevelToPlayerSize: true,
                     abrEwmaDefaultEstimate: (state.lowDataMode ? 400 : initialBudget) * 1000,
-                    maxBufferLength: ceiling, maxMaxBufferLength: ceiling * 2,
+                    maxBufferLength: ceiling, maxMaxBufferLength: ceiling,
                     maxBufferSize: 60 * 1000 * 1000, backBufferLength: 15,
                     liveSyncDurationCount: 6, maxFragLookUpTolerance: 0.25,
                     enableWorker: true, lowLatencyMode: false,
@@ -973,12 +1028,12 @@
                     }
                     const best = pickBestLevel(hls, budget);
                     const chosenIdx = (best === -1) ? 0 : best;
-                    try { hls.autoLevelCapping = chosenIdx; } catch (e) {}
-                    try { hls.currentLevel = chosenIdx; } catch (e) {}
                     const chosenKbps = Math.round(hls.levels[chosenIdx].bitrate / 1000);
                     const profile = profileFor(chosenKbps);
-                    state.currentProfile = profile; target = profile.preroll; ceiling = profile.ceiling;
-                    try { hls.config.maxBufferLength = ceiling; hls.config.maxMaxBufferLength = Math.max(ceiling * 2, 60); } catch (e) {}
+                    state.currentProfile = profile;
+                    target = Math.min(profile.preroll, getTierMaxBuffer());
+                    ceiling = Math.min(profile.ceiling, getTierMaxBuffer());
+                    applyTierCap(); // pins level + limits buffer to the tier
                     bufferText.textContent = `Pré-buffering ${target}s`;
                     bufferTimer.textContent = `0 / ${target}s`; targetBufferDisplay.textContent = target + 's';
                     updateLevelDisplay(hls); updateBudgetUI(); restartWatchdog(target);
@@ -986,9 +1041,7 @@
                 state.hls.on(Hls.Events.LEVELS_UPDATED, () => {
                     const hls = state.hls; if (!hls || state.lowDataMode) return;
                     if (!state.currentProfile) return;
-                    const best = pickBestLevel(hls, getBudgetKbps());
-                    if (best !== -1) { try { hls.autoLevelCapping = best; } catch (e) {} }
-                    updateLevelDisplay(hls);
+                    applyTierCap();
                 });
                 state.hls.on(Hls.Events.LEVEL_SWITCHED, () => updateLevelDisplay(state.hls));
                 state.hls.on(Hls.Events.ERROR, (evt, data) => {
@@ -1089,11 +1142,11 @@
                     try { state.hls.config.maxBufferLength = eco.ceiling; state.hls.config.maxMaxBufferLength = Math.max(eco.ceiling * 2, 60); state.hls.config.maxBufferSize = 25 * 1000 * 1000; state.hls.config.abrEwmaDefaultEstimate = 400000; } catch (e) {}
                     targetBufferDisplay.textContent = eco.preroll + 's'; updateLevelDisplay(state.hls);
                 } else {
-                    restoreAutoLevels(state.hls);
-                    try { const budget = getBudgetKbps(); const best = pickBestLevel(state.hls, budget); if (best !== -1) state.hls.autoLevelCapping = best; state.hls.config.abrEwmaDefaultEstimate = budget * 1000; } catch (e) {}
-                    state.currentProfile = null; updateLevelDisplay(state.hls);
+                    state.capPenalty = 0;
+                    applyTierCap();
                 }
             }
+            updateBudgetUI();
             updateRateUI();
         }
 
@@ -1203,6 +1256,7 @@
                 updateBudgetUI();
             }, 3000);
             setInterval(updateRateUI, 1000); // refresh MB/min every second
+            setInterval(enforceDataCap, 5000); // step quality down if real usage exceeds the tier
             document.querySelectorAll('#bufferPreset button').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const sec = parseInt(btn.dataset.buffer);
