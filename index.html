@@ -46,7 +46,6 @@
         .channel-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; margin: 2px 0; cursor: pointer; transition: 0.2s; border-left: 2px solid transparent; }
         .channel-item:hover { background: rgba(0, 255, 200, 0.04); }
         .channel-item.active { background: rgba(0, 255, 200, 0.07); border-left-color: #4ff0b0; box-shadow: inset 0 0 30px rgba(0, 255, 200, 0.02); }
-        .channel-item.heavy { opacity: 0.55; }
         .channel-logo { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: #fff; flex-shrink: 0; background: linear-gradient(145deg, #1b3a44, #0d222a); box-shadow: 0 2px 12px rgba(0,0,0,0.3); overflow: hidden; }
         .channel-logo img { width: 100%; height: 100%; object-fit: contain; }
         .channel-info { flex: 1; min-width: 0; }
@@ -75,16 +74,14 @@
         .buffer-timer { margin-top: 16px; font-size: 14px; color: #6a9aaa; letter-spacing: 0.5px; }
         .buffer-hint { margin-top: 30px; font-size: 13px; color: #4a7a8a; background: rgba(0, 30, 40, 0.3); padding: 8px 22px; border-radius: 50px; border: 1px solid rgba(0, 255, 200, 0.06); }
 
-        .heavy-overlay { position: absolute; inset: 0; background: rgba(20, 5, 5, 0.94); backdrop-filter: blur(8px); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 32; }
-        .heavy-overlay.active { display: flex; }
-        .heavy-icon { font-size: 56px; color: #ff8080; margin-bottom: 20px; }
-        .heavy-title { font-size: 22px; font-weight: 600; color: #ffb0b0; margin-bottom: 10px; }
-        .heavy-detail { font-size: 15px; color: #d0a0a0; margin-bottom: 8px; text-align: center; max-width: 500px; line-height: 1.5; }
-        .heavy-actions { display: flex; gap: 14px; margin-top: 28px; }
-        .heavy-btn { background: rgba(255, 128, 128, 0.15); border: 1px solid rgba(255, 128, 128, 0.4); color: #ffd0d0; padding: 10px 22px; border-radius: 30px; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.2s; }
-        .heavy-btn:hover { background: rgba(255, 128, 128, 0.25); }
-        .heavy-btn.force { background: rgba(80, 200, 255, 0.15); border-color: rgba(80, 200, 255, 0.4); color: #b0e0ff; }
-        .heavy-btn.force:hover { background: rgba(80, 200, 255, 0.25); }
+        .heavy-banner { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); z-index: 31; background: rgba(60, 30, 5, 0.94); border: 1px solid rgba(255, 180, 0, 0.5); color: #f0c060; padding: 12px 22px; border-radius: 14px; backdrop-filter: blur(8px); display: none; align-items: center; gap: 12px; max-width: 80%; box-shadow: 0 4px 24px rgba(0,0,0,0.4); font-size: 13px; }
+        .heavy-banner.active { display: flex; animation: slideDown 0.3s ease; }
+        @keyframes slideDown { from { opacity: 0; transform: translate(-50%, -20px); } to { opacity: 1; transform: translate(-50%, 0); } }
+        .heavy-banner i { font-size: 18px; color: #f0b040; flex-shrink: 0; }
+        .heavy-banner .hb-text { flex: 1; line-height: 1.4; }
+        .heavy-banner .hb-text strong { color: #ffd080; }
+        .heavy-banner .hb-close { background: transparent; border: none; color: #f0c060; font-size: 16px; cursor: pointer; padding: 0 4px; opacity: 0.7; }
+        .heavy-banner .hb-close:hover { opacity: 1; }
 
         .channel-feedback { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0, 15, 20, 0.9); border: 2px solid #4ff0b0; border-radius: 20px; padding: 20px 44px; font-size: 48px; font-weight: 700; color: #fff; z-index: 40; display: none; backdrop-filter: blur(8px); box-shadow: 0 0 70px #4ff0b040; letter-spacing: 6px; }
         .channel-feedback.show { display: block; animation: fadePop 0.25s ease; }
@@ -206,14 +203,10 @@
                 <div class="buffer-timer" id="bufferTimer">0 / 15s</div>
                 <div class="buffer-hint"><i class="fas fa-shield-alt"></i> Anti-lag activé · pré-charge adaptative</div>
             </div>
-            <div class="heavy-overlay" id="heavyOverlay">
-                <div class="heavy-icon"><i class="fas fa-exclamation-triangle"></i></div>
-                <div class="heavy-title">Chaîne trop lourde</div>
-                <div class="heavy-detail" id="heavyDetail">Cette chaîne nécessite plus de bande passante que votre connexion ne peut fournir.</div>
-                <div class="heavy-actions">
-                    <button class="heavy-btn force" id="forceBtn"><i class="fas fa-bolt"></i> Forcer</button>
-                    <button class="heavy-btn" id="skipBtn"><i class="fas fa-forward"></i> Changer</button>
-                </div>
+            <div class="heavy-banner" id="heavyBanner">
+                <i class="fas fa-exclamation-triangle"></i>
+                <div class="hb-text" id="heavyBannerText">Cette chaîne dépasse votre budget mesuré.</div>
+                <button class="hb-close" id="heavyBannerClose" title="Fermer"><i class="fas fa-times"></i></button>
             </div>
             <div class="channel-feedback" id="channelFeedback"></div>
             <div class="player-overlay" id="playerOverlay">
@@ -290,7 +283,7 @@
             ? 'http://localhost:3000/api'
             : '/api';
 
-        const PLAYLIST_URL = 'https://gist.githubusercontent.com/RalphDarbouze/7fc242ebfecbba4f6854becb8b8abc94/raw/25c03e94747309103e804a2f2f5f6346760fb8fb/gistfile1.txt';
+        const PLAYLIST_URL = 'https://gist.githubusercontent.com/RalphDarbouze/7fc242ebfecbba4f6854becb8b8abc94/raw/dc1e163689fb3086bd9848b6b6adced2d57d62ed/gistfile1.txt';
 
         const MIN_BUDGET_KBPS = 70;
         const MAX_BUDGET_KBPS = 33000;
@@ -384,7 +377,6 @@
             hls: null,
             currentType: 'stream',
             lowDataMode: false,
-            forceCurrent: false,
             stallCount: 0,
             lastStallTs: 0,
             watchStartTs: 0,
@@ -444,10 +436,9 @@
         const perfMode = document.getElementById('perfMode');
         const networkSpeedEl = document.getElementById('networkSpeed');
         const lowDataBtn = document.getElementById('lowDataBtn');
-        const heavyOverlay = document.getElementById('heavyOverlay');
-        const heavyDetail = document.getElementById('heavyDetail');
-        const forceBtn = document.getElementById('forceBtn');
-        const skipBtn = document.getElementById('skipBtn');
+        const heavyBanner = document.getElementById('heavyBanner');
+        const heavyBannerText = document.getElementById('heavyBannerText');
+        const heavyBannerClose = document.getElementById('heavyBannerClose');
         const levelDisplay = document.getElementById('levelDisplay');
         const measuredDisplay = document.getElementById('measuredDisplay');
 
@@ -519,9 +510,6 @@
             return { preroll: 12, ceiling: 90 };
         }
 
-        // Éco mode profile — adaptive to measured budget.
-        // Fast links get a deeper cushion (cheap to fill); slow links get a
-        // shallower one (filling 20s at 200 kbps would take forever).
         function ecoProfile() {
             const budget = getBudgetKbps();
             if (budget >= 2000) return { preroll: 20, ceiling: 40 };
@@ -670,7 +658,7 @@
             state.filtered.forEach((ch, idx) => {
                 const div = document.createElement('div');
                 const isHeavy = ch.verdict === 'heavy';
-                div.className = `channel-item ${idx === state.currentIndex ? 'active' : ''} ${isHeavy ? 'heavy' : ''}`;
+                div.className = `channel-item ${idx === state.currentIndex ? 'active' : ''}`;
                 div.dataset.index = idx;
                 const color = stringToColor(ch.name);
                 let typeBadge;
@@ -716,7 +704,7 @@
             iframeNote.classList.add('active');
             iframePlayer.src = url;
             streamTypeDisplay.textContent = 'IFRAME';
-            heavyOverlay.classList.remove('active');
+            heavyBanner.classList.remove('active');
         }
 
         // ============================================
@@ -733,8 +721,7 @@
             state.lastStallTs = 0;
             state.watchChannelUrl = ch.url;
             if (state.verdictTimer) { clearTimeout(state.verdictTimer); state.verdictTimer = null; }
-            state.forceCurrent = false;
-            heavyOverlay.classList.remove('active');
+            heavyBanner.classList.remove('active');
 
             document.querySelectorAll('.channel-item').forEach((el, i) => {
                 el.classList.toggle('active', i === index);
@@ -832,6 +819,16 @@
             try { hls.autoLevelCapping = -1; } catch (e) {}
         }
 
+        // Non-blocking informational banner. Does NOT stop playback.
+        function showHeavyBanner(lowestKbps, budget) {
+            heavyBannerText.innerHTML =
+                `Cette chaîne décode en <strong>${lowestKbps} kbps</strong>, au-dessus de votre budget mesuré ` +
+                `(<strong>${budget} kbps</strong>). Elle peut saccader. <em>Lecture autorisée.</em>`;
+            heavyBanner.classList.add('active');
+            clearTimeout(showHeavyBanner._t);
+            showHeavyBanner._t = setTimeout(() => heavyBanner.classList.remove('active'), 6000);
+        }
+
         function startBuffer(url) {
             teardownBufferWatchers();
             destroyHls();
@@ -888,8 +885,18 @@
                     const hls = state.hls;
                     if (!hls) return;
 
+                    const budget = getBudgetKbps();
+                    const lowestKbps = hls.levels && hls.levels.length
+                        ? Math.round(hls.levels[0].bitrate / 1000) : 0;
+
+                    // If channel is too heavy for this user, show a NON-BLOCKING banner.
+                    // Playback still proceeds at the chosen level.
+                    if (lowestKbps > budget) {
+                        showHeavyBanner(lowestKbps, budget);
+                        markChannelVerdict(url, 'heavy');
+                    }
+
                     if (state.lowDataMode) {
-                        // Adaptive Éco: pre-roll and ceiling depend on measured budget
                         applyLowDataToHls(hls);
                         const eco = ecoProfile();
                         state.currentProfile = eco;
@@ -907,21 +914,8 @@
                         return;
                     }
 
-                    const budget = getBudgetKbps();
+                    // No blocking — pick the highest level that fits; if none fit, use lowest.
                     const best = pickBestLevel(hls, budget);
-                    const lowestKbps = hls.levels && hls.levels.length
-                        ? Math.round(hls.levels[0].bitrate / 1000) : 0;
-
-                    if (best === -1 && !state.forceCurrent) {
-                        if (state.bufferingActive) {
-                            state.bufferingActive = false;
-                            teardownBufferWatchers();
-                            bufferOverlay.classList.remove('active');
-                        }
-                        showHeavyOverlay(lowestKbps, url, budget);
-                        return;
-                    }
-
                     const chosenIdx = (best === -1) ? 0 : best;
                     try { hls.autoLevelCapping = chosenIdx; } catch (e) {}
                     try { hls.currentLevel = chosenIdx; } catch (e) {}
@@ -1062,19 +1056,8 @@
         }
 
         // ============================================
-        // HEAVY OVERLAY + VERDICT
+        // VERDICT
         // ============================================
-        function showHeavyOverlay(lowestKbps, url, budget) {
-            heavyDetail.textContent =
-                `Débit minimum ${lowestKbps} kbps — supérieur à votre budget mesuré (${budget} kbps). ` +
-                `Cette chaîne va probablement saccader.`;
-            heavyOverlay.classList.add('active');
-            streamStatus.textContent = 'Trop lourd';
-            streamStatus.style.color = '#ff8080';
-            state.watchChannelUrl = url;
-            markChannelVerdict(url, 'heavy');
-        }
-
         function evaluateVerdict() {
             if (!state.watchChannelUrl) return;
             const avgBuffer = bufferedAheadSeconds();
@@ -1156,8 +1139,6 @@
             else volIcon.className = 'fas fa-volume-up';
         }
 
-        // Éco: adaptive profile from measured budget. Pin lowest, cap ABR,
-        // and choose pre-roll/ceiling based on what the link can sustain.
         function setLowDataMode(on) {
             state.lowDataMode = !!on;
             lowDataBtn.classList.toggle('active', state.lowDataMode);
@@ -1221,7 +1202,7 @@
             if (e.key === 'ArrowRight') { e.preventDefault(); video.volume = Math.min(1, video.volume + 0.05); volumeSlider.value = video.volume; updateVolumeIcon(); return; }
             if (e.key === 'Escape') {
                 channelFeedback.classList.remove('show');
-                heavyOverlay.classList.remove('active');
+                heavyBanner.classList.remove('active');
                 digitBuffer = '';
                 clearTimeout(digitTimer);
                 return;
@@ -1269,18 +1250,7 @@
             manualBufferBtn.addEventListener('click', manualBuffer);
             fsBtn.addEventListener('click', toggleFullscreen);
             lowDataBtn.addEventListener('click', () => setLowDataMode(!state.lowDataMode));
-
-            forceBtn.addEventListener('click', () => {
-                state.forceCurrent = true;
-                heavyOverlay.classList.remove('active');
-                if (state.filtered[state.currentIndex]) {
-                    selectChannel(state.currentIndex);
-                }
-            });
-            skipBtn.addEventListener('click', () => {
-                heavyOverlay.classList.remove('active');
-                navChannel(1);
-            });
+            heavyBannerClose.addEventListener('click', () => heavyBanner.classList.remove('active'));
 
             document.addEventListener('fullscreenchange', () => {
                 document.body.classList.toggle('fullscreen', !!document.fullscreenElement);
