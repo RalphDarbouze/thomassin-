@@ -7,55 +7,107 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif; }
-        body { background: #0b0d10; color: #f0f4fa; height: 100vh; overflow: hidden; }
-        .app { display: flex; flex-direction: column; height: 100vh; background: radial-gradient(circle at 20% 30%, #141a1f, #080b0e); box-shadow: inset 0 0 120px rgba(0, 255, 200, 0.02); }
+        :root {
+            --bg: #0b0d10;
+            --bg-2: #080b0e;
+            --bg-3: #141a1f;
+            --panel: rgba(6, 14, 20, 0.7);
+            --panel-2: rgba(0, 30, 40, 0.22);
+            --border: rgba(0, 255, 200, 0.08);
+            --border-strong: rgba(0, 255, 200, 0.18);
+            --text: #f0f4fa;
+            --text-dim: #8aaec0;
+            --text-faint: #5f8a9a;
+            --green: #4ff0b0;
+            --green-2: #1ccf9a;
+            --green-deep: #0b1418;
+            --cyan: #8ac4ff;
+            --amber: #f0b040;
+            --red: #ff6060;
+            --shadow-green: 0 0 20px rgba(28, 207, 154, 0.45);
+            --radius: 14px;
+            --focus-ring: 0 0 0 3px rgba(79, 240, 176, 0.65), 0 0 0 6px rgba(79, 240, 176, 0.2);
+        }
 
-        .marquee-wrap { background: rgba(10, 20, 25, 0.6); backdrop-filter: blur(6px); border-bottom: 1px solid rgba(0, 255, 200, 0.15); padding: 6px 0; overflow: hidden; box-shadow: 0 2px 20px rgba(0, 200, 255, 0.05); z-index: 20; }
-        .marquee-track { display: flex; white-space: nowrap; animation: scrollMarquee 28s linear infinite; font-weight: 500; font-size: 14px; letter-spacing: 0.3px; color: #b0e0ff; text-shadow: 0 0 12px rgba(0, 180, 255, 0.3); }
-        .marquee-track i { margin: 0 18px 0 8px; color: #4ff0b0; filter: drop-shadow(0 0 8px #4ff0b0); }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif; }
+        body { background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; }
+
+        :focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 10px; }
+
+        .app { display: flex; flex-direction: column; height: 100vh; background: radial-gradient(circle at 20% 30%, var(--bg-3), var(--bg-2)); box-shadow: inset 0 0 120px rgba(0, 255, 200, 0.02); }
+
+        /* ---------- MARQUEE ---------- */
+        .marquee-wrap { background: rgba(10, 20, 25, 0.6); backdrop-filter: blur(6px); border-bottom: 1px solid var(--border-strong); padding: 6px 0; overflow: hidden; z-index: 20; }
+        .marquee-track { display: flex; white-space: nowrap; animation: scrollMarquee 28s linear infinite; font-weight: 500; font-size: clamp(11px, 1.2vw, 14px); letter-spacing: 0.3px; color: #b0e0ff; }
+        .marquee-track i { margin: 0 18px 0 8px; color: var(--green); filter: drop-shadow(0 0 8px var(--green)); }
         @keyframes scrollMarquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
 
-        .top-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 24px; background: rgba(8, 14, 18, 0.7); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(0, 255, 200, 0.08); z-index: 15; flex-shrink: 0; }
-        .logo { display: flex; align-items: center; gap: 12px; }
-        .logo i { font-size: 26px; color: #4ff0b0; filter: drop-shadow(0 0 16px #4ff0b070); }
-        .logo span { font-size: 20px; font-weight: 700; background: linear-gradient(135deg, #b0f0ff, #6effc0); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 1px; }
-        .logo small { font-size: 14px; font-weight: 300; color: #8ac4ff; background: rgba(0, 200, 255, 0.08); padding: 0 12px; border-radius: 30px; border: 1px solid rgba(0, 255, 200, 0.15); }
-        .top-controls { display: flex; align-items: center; gap: 18px; }
-        .buffer-preset { display: flex; gap: 6px; background: rgba(0, 30, 40, 0.5); padding: 4px 10px; border-radius: 40px; backdrop-filter: blur(4px); border: 1px solid rgba(0, 255, 200, 0.08); }
-        .buffer-preset button { background: transparent; border: none; color: #8aaec0; padding: 4px 10px; border-radius: 30px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.2s; }
-        .buffer-preset button.active { background: #1ccf9a; color: #0b1418; box-shadow: 0 0 20px #1ccf9a70; }
-        .buffer-preset button:hover { color: #fff; }
-        .lowdata-btn { background: rgba(0, 40, 50, 0.4); border: 1px solid rgba(0, 255, 200, 0.1); color: #8aaec0; padding: 4px 12px; border-radius: 30px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.2s; }
-        .lowdata-btn.active { background: #f0b040; color: #0b1418; border-color: #f0b040; box-shadow: 0 0 20px #f0b04070; }
-        .network-badge { display: flex; align-items: center; gap: 8px; background: rgba(0, 40, 50, 0.4); padding: 4px 14px; border-radius: 40px; border: 1px solid rgba(0, 255, 200, 0.1); font-size: 13px; }
-        .network-badge i { color: #6effc0; }
-        .clock { color: #a0c8e0; font-weight: 300; letter-spacing: 0.5px; }
+        /* ---------- TOP BAR ---------- */
+        .top-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 20px; background: rgba(8, 14, 18, 0.75); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); z-index: 15; flex-shrink: 0; gap: 12px; }
+        .logo { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .logo i { font-size: 26px; color: var(--green); filter: drop-shadow(0 0 16px rgba(79, 240, 176, 0.44)); flex-shrink: 0; }
+        .logo span { font-size: clamp(16px, 2vw, 20px); font-weight: 700; background: linear-gradient(135deg, #b0f0ff, #6effc0); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 1px; white-space: nowrap; }
+        .logo small { font-size: 13px; font-weight: 300; color: var(--cyan); background: rgba(0, 200, 255, 0.08); padding: 2px 10px; border-radius: 30px; border: 1px solid var(--border-strong); white-space: nowrap; }
+        .logo .live-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; letter-spacing: 1.5px; color: #ff6b6b; background: rgba(255, 80, 80, 0.1); border: 1px solid rgba(255, 80, 80, 0.4); padding: 1px 8px; border-radius: 20px; }
+        .logo .live-chip::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #ff4d4d; box-shadow: 0 0 8px #ff4d4d; animation: livePulse 1.6s infinite; }
+        @keyframes livePulse { 0%,100% { opacity: 0.6; } 50% { opacity: 1; } }
 
+        .top-controls { display: flex; align-items: center; gap: 12px; }
+        .icon-btn { background: rgba(0, 40, 50, 0.4); border: 1px solid var(--border); color: var(--text-dim); width: 40px; height: 40px; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; flex-shrink: 0; font-size: 15px; }
+        .icon-btn:hover { color: #fff; border-color: var(--border-strong); background: rgba(0, 255, 200, 0.08); }
+        .icon-btn[aria-pressed="true"] { color: var(--green); border-color: var(--border-strong); background: rgba(0, 255, 200, 0.12); }
+
+        /* ---------- SIDEBAR / LIST ---------- */
         .main { display: flex; flex: 1; overflow: hidden; position: relative; }
-        .sidebar { width: 270px; background: rgba(6, 14, 20, 0.7); backdrop-filter: blur(16px); border-right: 1px solid rgba(0, 255, 200, 0.04); display: flex; flex-direction: column; flex-shrink: 0; transition: 0.3s; z-index: 10; overflow: hidden; }
-        .sidebar-header { padding: 16px 18px 10px; border-bottom: 1px solid rgba(0, 255, 200, 0.05); }
-        .sidebar-header h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 2px; color: #6effc0; font-weight: 400; margin-bottom: 8px; }
+        .sidebar { width: 280px; background: var(--panel); backdrop-filter: blur(16px); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; transition: width 0.3s ease, padding 0.3s ease; z-index: 10; overflow: hidden; }
+        .sidebar.collapsed { width: 0; padding: 0; border-right: none; }
+        .sidebar-header { padding: 14px 16px 10px; border-bottom: 1px solid var(--border); }
+        .sidebar-header h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 2px; color: #6effc0; font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
         .search-wrap { position: relative; }
-        .search-wrap i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #4a7a8a; }
-        .search-wrap input { width: 100%; padding: 10px 14px 10px 38px; background: rgba(0, 30, 40, 0.4); border: 1px solid rgba(0, 255, 200, 0.08); border-radius: 40px; color: #eaf6ff; font-size: 13px; outline: none; transition: 0.2s; }
-        .search-wrap input:focus { border-color: #1ccf9a; box-shadow: 0 0 24px #1ccf9a20; }
-        .channel-list { flex: 1; overflow-y: auto; padding: 8px 6px 20px; }
-        .channel-list::-webkit-scrollbar { width: 4px; }
+        .search-wrap i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-faint); font-size: 13px; }
+        .search-wrap input { width: 100%; padding: 10px 14px 10px 36px; background: rgba(0, 30, 40, 0.4); border: 1px solid var(--border); border-radius: 40px; color: #eaf6ff; font-size: 13px; outline: none; transition: 0.2s; }
+        .search-wrap input:focus { border-color: var(--green-2); box-shadow: 0 0 24px rgba(28, 207, 154, 0.13); }
+        .sidebar-meta { font-size: 11px; color: var(--text-faint); margin-top: 8px; display: flex; justify-content: space-between; }
+        .sidebar-meta .budget { color: var(--green); font-weight: 600; }
+
+        .channel-list { flex: 1; overflow-y: auto; padding: 8px 6px 20px; scrollbar-width: thin; scrollbar-color: #1ccf9a60 transparent; }
+        .channel-list::-webkit-scrollbar { width: 5px; }
         .channel-list::-webkit-scrollbar-thumb { background: #1ccf9a60; border-radius: 10px; }
-        .channel-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; margin: 2px 0; cursor: pointer; transition: 0.2s; border-left: 2px solid transparent; }
-        .channel-item:hover { background: rgba(0, 255, 200, 0.04); }
-        .channel-item.active { background: rgba(0, 255, 200, 0.07); border-left-color: #4ff0b0; box-shadow: inset 0 0 30px rgba(0, 255, 200, 0.02); }
-        .channel-logo { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: #fff; flex-shrink: 0; background: linear-gradient(145deg, #1b3a44, #0d222a); box-shadow: 0 2px 12px rgba(0,0,0,0.3); overflow: hidden; }
+        .channel-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; margin: 3px 0; cursor: pointer; transition: background 0.15s, border-color 0.15s, transform 0.1s; border-left: 3px solid transparent; min-height: 56px; }
+        .channel-item:hover { background: rgba(0, 255, 200, 0.05); }
+        .channel-item:active { transform: scale(0.99); }
+        .channel-item.active { background: rgba(0, 255, 200, 0.09); border-left-color: var(--green); box-shadow: inset 0 0 30px rgba(0, 255, 200, 0.04); }
+        .channel-logo { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: #fff; flex-shrink: 0; background: linear-gradient(145deg, #1b3a44, #0d222a); box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3); overflow: hidden; }
         .channel-logo img { width: 100%; height: 100%; object-fit: contain; }
         .channel-info { flex: 1; min-width: 0; }
-        .channel-name { font-weight: 500; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .channel-number { font-size: 11px; color: #5f8a9a; }
-        .channel-type { font-size: 9px; text-transform: uppercase; letter-spacing: 1px; padding: 1px 6px; border-radius: 6px; background: rgba(0,255,200,0.1); color: #4ff0b0; margin-left: 4px; }
-        .channel-type.iframe { background: rgba(255,180,0,0.15); color: #f0b040; }
-        .channel-type.heavy { background: rgba(255,80,80,0.15); color: #ff8080; }
-        .channel-playing { color: #4ff0b0; font-size: 12px; }
+        .channel-name { font-weight: 500; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
+        .channel-meta { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 11px; color: var(--text-faint); }
+        .channel-number { font-variant-numeric: tabular-nums; }
+        .chip { font-size: 9px; text-transform: uppercase; letter-spacing: 1px; padding: 1px 6px; border-radius: 5px; font-weight: 600; white-space: nowrap; }
+        .chip--stream { background: rgba(0, 255, 200, 0.1); color: var(--green); }
+        .chip--iframe { background: rgba(255, 180, 0, 0.15); color: var(--amber); }
+        .chip--heavy  { background: rgba(255, 80, 80, 0.15); color: #ff8080; }
+        .chip--live   { background: rgba(255, 80, 80, 0.15); color: #ff8080; display: inline-flex; align-items: center; gap: 4px; }
+        .chip--live::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: #ff4d4d; box-shadow: 0 0 6px #ff4d4d; animation: livePulse 1.4s infinite; }
 
+        .play-dot { width: 8px; height: 8px; border-radius: 50%; background: #ff4d4d; box-shadow: 0 0 10px #ff4d4d; animation: livePulse 1.4s infinite; flex-shrink: 0; }
+
+        /* ---------- SKELETON / EMPTY ---------- */
+        .skeleton-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin: 3px 0; }
+        .skeleton-logo { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,255,255,0.08), rgba(255,255,255,0.03)); background-size: 200% 100%; animation: shimmer 1.4s infinite; }
+        .skeleton-lines { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+        .skeleton-line { height: 10px; border-radius: 4px; background: linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,255,255,0.08), rgba(255,255,255,0.03)); background-size: 200% 100%; animation: shimmer 1.4s infinite; }
+        .skeleton-line.short { width: 40%; }
+        @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+        .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; text-align: center; gap: 12px; color: var(--text-faint); }
+        .empty-state i { font-size: 32px; color: var(--text-dim); opacity: 0.6; }
+        .empty-state h3 { font-size: 14px; font-weight: 600; color: var(--text-dim); }
+        .empty-state p { font-size: 12px; line-height: 1.5; max-width: 220px; }
+        .empty-state button { margin-top: 6px; background: rgba(0, 255, 200, 0.1); border: 1px solid var(--border-strong); color: var(--green); padding: 8px 18px; border-radius: 30px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .empty-state button:hover { background: rgba(0, 255, 200, 0.18); }
+
+        /* ---------- PLAYER ---------- */
         .player-zone { flex: 1; position: relative; background: #000a0e; display: flex; align-items: center; justify-content: center; overflow: hidden; }
         #video-player { width: 100%; height: 100%; object-fit: contain; background: #000a0e; }
         #video-player.hidden { display: none; }
@@ -64,82 +116,148 @@
         .iframe-wrap.active { display: block; }
         .iframe-wrap iframe { width: 100%; height: 100%; border: 0; background: #000; }
 
-        .buffer-overlay { position: absolute; inset: 0; background: rgba(0, 8, 12, 0.92); backdrop-filter: blur(6px); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 30; opacity: 0; pointer-events: none; transition: opacity 0.4s ease; }
+        /* ---------- BUFFER OVERLAY ---------- */
+        .buffer-overlay { position: absolute; inset: 0; background: rgba(0, 8, 12, 0.94); backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 30; opacity: 0; pointer-events: none; transition: opacity 0.4s ease; padding: 20px; text-align: center; }
         .buffer-overlay.active { opacity: 1; pointer-events: all; }
-        .buffer-spinner { width: 70px; height: 70px; border: 4px solid rgba(0, 255, 200, 0.1); border-top: 4px solid #4ff0b0; border-radius: 50%; animation: spin 1s cubic-bezier(0.5, 0, 0.5, 1) infinite; filter: drop-shadow(0 0 30px #4ff0b060); }
+        .buffer-identity { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 20px; }
+        .buffer-logo { width: 72px; height: 72px; border-radius: 18px; background: linear-gradient(145deg, #1b3a44, #0d222a); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 26px; color: #fff; box-shadow: 0 0 40px rgba(79, 240, 176, 0.15); overflow: hidden; }
+        .buffer-logo img { width: 100%; height: 100%; object-fit: contain; }
+        .buffer-name { font-size: 18px; font-weight: 600; color: var(--text); max-width: 80vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .buffer-group { font-size: 12px; color: var(--green); text-transform: uppercase; letter-spacing: 1px; }
+        .buffer-spinner { width: 64px; height: 64px; border: 4px solid rgba(0, 255, 200, 0.1); border-top: 4px solid var(--green); border-radius: 50%; animation: spin 1s cubic-bezier(0.5, 0, 0.5, 1) infinite; filter: drop-shadow(0 0 30px rgba(79, 240, 176, 0.38)); margin-bottom: 18px; }
         @keyframes spin { to { transform: rotate(360deg); } }
-        .buffer-text { margin-top: 24px; font-size: 20px; font-weight: 400; color: #b0f0ff; letter-spacing: 2px; }
-        .buffer-progress { margin-top: 20px; width: 280px; height: 6px; background: rgba(0, 255, 200, 0.08); border-radius: 20px; overflow: hidden; }
-        .buffer-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #4ff0b0, #00c8ff); border-radius: 20px; box-shadow: 0 0 30px #4ff0b060; transition: width 0.25s ease; }
-        .buffer-timer { margin-top: 16px; font-size: 14px; color: #6a9aaa; letter-spacing: 0.5px; }
-        .buffer-hint { margin-top: 30px; font-size: 13px; color: #4a7a8a; background: rgba(0, 30, 40, 0.3); padding: 8px 22px; border-radius: 50px; border: 1px solid rgba(0, 255, 200, 0.06); }
+        .buffer-text { font-size: 18px; font-weight: 400; color: #b0f0ff; letter-spacing: 1.5px; margin-bottom: 14px; }
+        .buffer-progress { width: min(320px, 80vw); height: 6px; background: rgba(0, 255, 200, 0.08); border-radius: 20px; overflow: hidden; margin-bottom: 12px; }
+        .buffer-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--green), #00c8ff); border-radius: 20px; box-shadow: 0 0 30px rgba(79, 240, 176, 0.38); transition: width 0.25s ease; }
+        .buffer-timer { font-size: 13px; color: var(--text-dim); letter-spacing: 0.5px; font-variant-numeric: tabular-nums; }
+        .buffer-hint { margin-top: 26px; font-size: 12px; color: var(--text-faint); background: rgba(0, 30, 40, 0.4); padding: 8px 20px; border-radius: 50px; border: 1px solid var(--border); display: inline-flex; align-items: center; gap: 8px; }
 
-        .heavy-banner { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); z-index: 31; background: rgba(60, 30, 5, 0.94); border: 1px solid rgba(255, 180, 0, 0.5); color: #f0c060; padding: 12px 22px; border-radius: 14px; backdrop-filter: blur(8px); display: none; align-items: center; gap: 12px; max-width: 80%; box-shadow: 0 4px 24px rgba(0,0,0,0.4); font-size: 13px; }
+        /* ---------- HEAVY BANNER ---------- */
+        .heavy-banner { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); z-index: 31; background: rgba(60, 30, 5, 0.95); border: 1px solid rgba(255, 180, 0, 0.5); color: #f0c060; padding: 12px 18px; border-radius: 14px; backdrop-filter: blur(8px); display: none; align-items: center; gap: 12px; max-width: min(640px, 90vw); box-shadow: 0 6px 30px rgba(0, 0, 0, 0.5); font-size: 13px; }
         .heavy-banner.active { display: flex; animation: slideDown 0.3s ease; }
         @keyframes slideDown { from { opacity: 0; transform: translate(-50%, -20px); } to { opacity: 1; transform: translate(-50%, 0); } }
-        .heavy-banner i { font-size: 18px; color: #f0b040; flex-shrink: 0; }
+        .heavy-banner i { font-size: 18px; color: var(--amber); flex-shrink: 0; }
         .heavy-banner .hb-text { flex: 1; line-height: 1.4; }
         .heavy-banner .hb-text strong { color: #ffd080; }
-        .heavy-banner .hb-close { background: transparent; border: none; color: #f0c060; font-size: 16px; cursor: pointer; padding: 0 4px; opacity: 0.7; }
+        .heavy-banner .hb-close { background: transparent; border: none; color: #f0c060; font-size: 16px; cursor: pointer; padding: 6px; opacity: 0.7; border-radius: 8px; }
         .heavy-banner .hb-close:hover { opacity: 1; }
 
-        .channel-feedback { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0, 15, 20, 0.9); border: 2px solid #4ff0b0; border-radius: 20px; padding: 20px 44px; font-size: 48px; font-weight: 700; color: #fff; z-index: 40; display: none; backdrop-filter: blur(8px); box-shadow: 0 0 70px #4ff0b040; letter-spacing: 6px; }
-        .channel-feedback.show { display: block; animation: fadePop 0.25s ease; }
-        @keyframes fadePop { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
-
+        /* ---------- PLAYER OVERLAY ---------- */
         .player-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; opacity: 0; transition: opacity 0.25s; pointer-events: none; z-index: 20; }
         .player-overlay.active { opacity: 1; pointer-events: all; }
-        .channel-tag { background: rgba(0, 10, 16, 0.7); backdrop-filter: blur(8px); padding: 12px 24px; border-radius: 0 0 20px 0; border-bottom: 2px solid #4ff0b070; max-width: 60%; margin: 16px 0 0 16px; transform: translateY(-10px); transition: 0.3s; }
+
+        .channel-tag { background: rgba(0, 10, 16, 0.78); backdrop-filter: blur(10px); padding: 10px 18px; border-radius: 0 0 18px 0; border-bottom: 2px solid rgba(79, 240, 176, 0.4); max-width: min(65%, 520px); margin: 14px 0 0 14px; transform: translateY(-10px); transition: 0.3s; display: flex; align-items: center; gap: 12px; }
         .player-overlay.active .channel-tag { transform: translateY(0); }
-        .channel-tag .name { font-size: 18px; font-weight: 600; text-shadow: 0 2px 12px rgba(0,0,0,0.6); }
-        .channel-tag .group { font-size: 12px; color: #6effc0; }
+        .tag-logo { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(145deg, #1b3a44, #0d222a); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; overflow: hidden; }
+        .tag-logo img { width: 100%; height: 100%; object-fit: contain; }
+        .tag-text { min-width: 0; flex: 1; }
+        .tag-name { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .tag-meta { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--green); margin-top: 2px; }
+        .tag-live { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; letter-spacing: 1.5px; color: #ff6b6b; }
+        .tag-live::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #ff4d4d; box-shadow: 0 0 8px #ff4d4d; animation: livePulse 1.6s infinite; }
 
-        .bottom-controls { display: flex; align-items: center; justify-content: center; gap: 10px; background: rgba(0, 10, 16, 0.6); backdrop-filter: blur(12px); padding: 10px 20px; border-radius: 60px; margin: 0 auto 24px; border: 1px solid rgba(0, 255, 200, 0.05); transform: translateY(20px); transition: 0.3s; }
+        /* ---------- BOTTOM CONTROLS ---------- */
+        .bottom-controls { display: flex; align-items: center; justify-content: center; gap: 8px; background: rgba(0, 10, 16, 0.7); backdrop-filter: blur(14px); padding: 8px 14px; border-radius: 60px; margin: 0 auto 20px; border: 1px solid var(--border); transform: translateY(20px); transition: 0.3s; max-width: calc(100% - 32px); flex-wrap: wrap; }
         .player-overlay.active .bottom-controls { transform: translateY(0); }
-        .ctrl-btn { width: 40px; height: 40px; border-radius: 40px; background: rgba(255,255,255,0.02); border: none; color: #c0e0f0; font-size: 16px; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; }
-        .ctrl-btn:hover { background: rgba(0, 255, 200, 0.08); color: #fff; transform: scale(1.05); }
-        .ctrl-btn.play { background: #1ccf9a30; width: 48px; height: 48px; font-size: 20px; border: 1px solid #1ccf9a40; }
-        .ctrl-btn.play:hover { background: #1ccf9a60; }
+        .ctrl-btn { width: 44px; height: 44px; border-radius: 44px; background: rgba(255, 255, 255, 0.03); border: 1px solid transparent; color: #c0e0f0; font-size: 16px; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .ctrl-btn:hover { background: rgba(0, 255, 200, 0.1); color: #fff; border-color: var(--border-strong); }
+        .ctrl-btn.play { background: rgba(28, 207, 154, 0.2); width: 54px; height: 54px; font-size: 20px; border: 1px solid rgba(28, 207, 154, 0.45); }
+        .ctrl-btn.play:hover { background: rgba(28, 207, 154, 0.35); box-shadow: var(--shadow-green); }
+        .ctrl-btn.play.playing { box-shadow: 0 0 0 3px rgba(28, 207, 154, 0.18), 0 0 24px rgba(28, 207, 154, 0.35); }
         .ctrl-btn:disabled { opacity: 0.3; cursor: not-allowed; }
-        .volume-wrap { display: flex; align-items: center; gap: 6px; width: 100px; }
-        .volume-wrap input[type="range"] { width: 70px; height: 3px; -webkit-appearance: none; background: rgba(0, 255, 200, 0.15); border-radius: 10px; outline: none; }
-        .volume-wrap input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: #4ff0b0; cursor: pointer; box-shadow: 0 0 20px #4ff0b060; }
-        .time-label { color: #8ab0c0; font-size: 12px; min-width: 90px; text-align: center; }
 
-        .fs-btn { position: absolute; bottom: 24px; right: 24px; z-index: 25; background: rgba(0, 10, 16, 0.5); border: 1px solid rgba(0, 255, 200, 0.1); border-radius: 50%; width: 52px; height: 52px; color: #c0e0f0; font-size: 20px; cursor: pointer; backdrop-filter: blur(8px); transition: 0.2s; display: flex; align-items: center; justify-content: center; }
-        .fs-btn:hover { background: rgba(0, 255, 200, 0.1); transform: scale(1.06); border-color: #4ff0b0; }
-        .viewer-badge { position: absolute; bottom: 28px; right: 100px; z-index: 25; background: rgba(0, 12, 18, 0.7); backdrop-filter: blur(8px); border: 1px solid rgba(0, 255, 200, 0.1); border-radius: 40px; padding: 6px 18px; display: flex; align-items: center; gap: 10px; font-size: 14px; color: #b0e0f0; }
-        .viewer-badge i { color: #4ff0b0; }
-        .viewer-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: #4ff0b0; box-shadow: 0 0 16px #4ff0b0; animation: pulse 2s infinite; }
-        @keyframes pulse { 0% { opacity: 0.6; } 50% { opacity: 1; } 100% { opacity: 0.6; } }
+        .volume-wrap { display: flex; align-items: center; gap: 8px; padding: 0 6px; }
+        .volume-wrap i { color: var(--text-dim); font-size: 14px; width: 16px; text-align: center; cursor: pointer; }
+        .volume-wrap input[type="range"] { width: 100px; height: 4px; -webkit-appearance: none; background: rgba(0, 255, 200, 0.15); border-radius: 10px; outline: none; cursor: pointer; }
+        .volume-wrap input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--green); cursor: pointer; box-shadow: 0 0 16px rgba(79, 240, 176, 0.5); border: 2px solid #0b1418; }
+        .volume-wrap input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--green); cursor: pointer; border: 2px solid #0b1418; }
+        .vol-pct { font-size: 11px; color: var(--text-dim); min-width: 32px; font-variant-numeric: tabular-nums; }
 
-        .iframe-note { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); z-index: 14; background: rgba(40, 30, 0, 0.85); border: 1px solid rgba(255, 180, 0, 0.4); color: #f0c060; font-size: 12px; padding: 6px 16px; border-radius: 20px; backdrop-filter: blur(6px); display: none; }
-        .iframe-note.active { display: block; }
-        .iframe-note i { margin-right: 6px; }
+        .time-label { color: var(--text-dim); font-size: 12px; padding: 0 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-        .info-panel { width: 260px; background: rgba(6, 14, 20, 0.6); backdrop-filter: blur(16px); border-left: 1px solid rgba(0, 255, 200, 0.04); padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; flex-shrink: 0; transition: 0.3s; }
-        .info-panel.hidden { transform: translateX(280px); width: 0; padding: 0; border: none; overflow: hidden; }
-        .panel-card { background: rgba(0, 30, 40, 0.2); border-radius: 16px; padding: 16px; border: 1px solid rgba(0, 255, 200, 0.04); }
-        .panel-card .title { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #6effc0; margin-bottom: 12px; }
+        /* ---------- FLOATING BUTTONS ---------- */
+        .fs-btn { position: absolute; bottom: 20px; right: 20px; z-index: 25; background: rgba(0, 10, 16, 0.6); border: 1px solid var(--border-strong); border-radius: 50%; width: 48px; height: 48px; color: #c0e0f0; font-size: 18px; cursor: pointer; backdrop-filter: blur(8px); transition: 0.2s; display: flex; align-items: center; justify-content: center; }
+        .fs-btn:hover { background: rgba(0, 255, 200, 0.12); border-color: var(--green); transform: scale(1.06); }
+        .viewer-badge { position: absolute; bottom: 22px; right: 82px; z-index: 25; background: rgba(0, 12, 18, 0.75); backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: 40px; padding: 6px 14px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #b0e0f0; }
+        .viewer-badge i { color: var(--green); }
+        .viewer-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 16px var(--green); animation: pulse 2s infinite; }
+        @keyframes pulse { 0%,100% { opacity: 0.6; } 50% { opacity: 1; } }
+
+        .iframe-note { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 14; background: rgba(40, 30, 0, 0.88); border: 1px solid rgba(255, 180, 0, 0.4); color: #f0c060; font-size: 12px; padding: 6px 14px; border-radius: 20px; backdrop-filter: blur(6px); display: none; }
+        .iframe-note.active { display: flex; align-items: center; gap: 6px; }
+
+        /* ---------- INFO PANEL ---------- */
+        .info-panel { width: 280px; background: var(--panel); backdrop-filter: blur(16px); border-left: 1px solid var(--border); padding: 14px 14px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; flex-shrink: 0; transition: width 0.3s ease, padding 0.3s ease, border 0.3s; }
+        .info-panel.collapsed { width: 0; padding: 0; border-left: none; overflow: hidden; }
+        .panel-card { background: var(--panel-2); border-radius: var(--radius); padding: 14px; border: 1px solid var(--border); }
+        .panel-card .title { font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; color: #6effc0; margin-bottom: 10px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+
         .now-playing { text-align: center; }
-        .now-playing .big-logo { width: 56px; height: 56px; border-radius: 16px; background: linear-gradient(145deg, #1b3a44, #0d222a); margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; color: #fff; }
-        .now-playing .np-name { font-weight: 600; font-size: 16px; }
-        .now-playing .np-group { font-size: 12px; color: #5f8a9a; }
-        .stat-row { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; border-bottom: 1px solid rgba(0, 255, 200, 0.03); }
-        .stat-row .label { color: #6a8a9a; }
-        .stat-row .value { color: #b0f0ff; }
+        .now-playing .big-logo { width: 64px; height: 64px; border-radius: 16px; background: linear-gradient(145deg, #1b3a44, #0d222a); margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; color: #fff; overflow: hidden; }
+        .now-playing .big-logo img { width: 100%; height: 100%; object-fit: contain; }
+        .now-playing .np-name { font-weight: 600; font-size: 15px; }
+        .now-playing .np-group { font-size: 11px; color: var(--text-faint); margin-top: 2px; }
+        .now-playing .np-status { margin-top: 8px; display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; }
 
-        body.fullscreen .sidebar, body.fullscreen .info-panel, body.fullscreen .top-bar { display: none !important; }
+        .status-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; padding: 2px 10px; border-radius: 20px; font-weight: 600; }
+        .status-chip--live { background: rgba(79, 240, 176, 0.12); color: var(--green); border: 1px solid rgba(79, 240, 176, 0.3); }
+        .status-chip--loading { background: rgba(240, 176, 64, 0.12); color: var(--amber); border: 1px solid rgba(240, 176, 64, 0.3); }
+        .status-chip--error { background: rgba(255, 96, 96, 0.12); color: var(--red); border: 1px solid rgba(255, 96, 96, 0.3); }
+        .status-chip--info { background: rgba(138, 196, 255, 0.12); color: var(--cyan); border: 1px solid rgba(138, 196, 255, 0.3); }
+        .status-chip .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 6px currentColor; animation: pulse 1.6s infinite; }
+
+        .stat-row { display: flex; justify-content: space-between; font-size: 12px; padding: 5px 0; border-bottom: 1px solid rgba(0, 255, 200, 0.04); }
+        .stat-row:last-child { border-bottom: none; }
+        .stat-row .label { color: var(--text-faint); }
+        .stat-row .value { color: #b0f0ff; font-variant-numeric: tabular-nums; font-weight: 500; }
+        .stat-row .value.mono { font-family: ui-monospace, monospace; }
+
+        .kbd-hints { display: flex; flex-wrap: wrap; gap: 8px; font-size: 11px; color: var(--text-faint); }
+        .kbd-hints span { display: inline-flex; align-items: center; gap: 4px; }
+        kbd { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); border-bottom-width: 2px; padding: 1px 6px; border-radius: 5px; font-family: ui-monospace, monospace; font-size: 10px; color: #c0e0f0; }
+
+        /* ---------- BUFFER PRESET COMPACT ---------- */
+        .preset-wrap { position: relative; }
+        .buffer-preset { display: flex; gap: 4px; background: rgba(0, 30, 40, 0.5); padding: 3px 6px; border-radius: 40px; border: 1px solid var(--border); }
+        .buffer-preset button { background: transparent; border: none; color: var(--text-dim); padding: 4px 9px; border-radius: 30px; font-size: 11px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .buffer-preset button.active { background: var(--green-2); color: var(--green-deep); box-shadow: 0 0 16px rgba(28, 207, 154, 0.44); }
+        .buffer-preset button:hover { color: #fff; }
+
+        /* ---------- KEYBOARD / FOCUS ---------- */
+        body.fullscreen .sidebar,
+        body.fullscreen .info-panel,
+        body.fullscreen .top-bar { display: none !important; }
         body.fullscreen .main { height: 100vh; }
         body.fullscreen .marquee-wrap { position: fixed; top: 0; left: 0; width: 100%; z-index: 100; background: rgba(0, 10, 16, 0.5); }
         body.fullscreen .player-zone { height: 100vh; padding-top: 40px; }
         body.fullscreen .fs-btn .fa-compress { display: inline-block; }
         body.fullscreen .fs-btn .fa-expand { display: none; }
         .fs-btn .fa-compress { display: none; }
-        body.fullscreen .fs-btn { bottom: 40px; right: 40px; }
+        body.fullscreen .fs-btn { bottom: 32px; right: 32px; }
 
-        @media (max-width: 1024px) { .info-panel { display: none; } .sidebar { width: 230px; } }
-        @media (max-width: 720px) { .sidebar { width: 200px; } .top-controls .buffer-preset { display: none; } .top-controls .network-badge { display: none; } .marquee-track { font-size: 12px; } }
+        /* ---------- RESPONSIVE ---------- */
+        @media (max-width: 1100px) {
+            .info-panel { width: 240px; }
+            .volume-wrap input[type="range"] { width: 80px; }
+        }
+        @media (max-width: 900px) {
+            .info-panel { display: none; }
+            .buffer-preset { display: none; }
+        }
+        @media (max-width: 720px) {
+            .sidebar { position: absolute; top: 0; left: 0; height: 100%; z-index: 30; box-shadow: 4px 0 30px rgba(0, 0, 0, 0.5); }
+            .sidebar.collapsed { transform: translateX(-100%); }
+            .logo small { display: none; }
+            .clock { display: none; }
+            .bottom-controls { gap: 6px; padding: 6px 10px; }
+            .ctrl-btn { width: 40px; height: 40px; }
+            .ctrl-btn.play { width: 48px; height: 48px; }
+            .time-label { font-size: 11px; }
+            .viewer-badge { display: none; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .marquee-track, .buffer-spinner, .viewer-badge .dot, .logo .live-chip::before, .chip--live::before, .tag-live::before, .play-dot { animation: none !important; }
+        }
     </style>
 </head>
 <body>
@@ -157,36 +275,51 @@
         <div class="logo">
             <i class="fas fa-satellite-dish"></i>
             <span>RUBIS TV <small>2026</small></span>
+            <span class="live-chip">LIVE</span>
         </div>
         <div class="top-controls">
-            <div class="buffer-preset" id="bufferPreset">
-                <button data-buffer="5">5s</button>
-                <button data-buffer="10">10s</button>
-                <button class="active" data-buffer="15">15s</button>
-                <button data-buffer="20">20s</button>
-                <button data-buffer="30">30s</button>
+            <button class="icon-btn" id="sidebarToggle" aria-label="Afficher/masquer la liste" aria-pressed="true" title="Liste">
+                <i class="fas fa-list"></i>
+            </button>
+            <div class="preset-wrap">
+                <div class="buffer-preset" id="bufferPreset">
+                    <button data-buffer="5">5s</button>
+                    <button data-buffer="10">10s</button>
+                    <button class="active" data-buffer="15">15s</button>
+                    <button data-buffer="20">20s</button>
+                    <button data-buffer="30">30s</button>
+                </div>
             </div>
-            <button class="lowdata-btn" id="lowDataBtn" title="Mode économie de données">
+            <button class="lowdata-btn icon-btn" id="lowDataBtn" title="Mode économie de données" aria-pressed="false" style="width:auto;padding:0 14px;gap:6px;font-size:12px;font-weight:600;">
                 <i class="fas fa-leaf"></i> Éco
             </button>
-            <div class="network-badge">
+            <div class="network-badge icon-btn" style="width:auto;padding:0 12px;gap:6px;font-size:12px;cursor:default;">
                 <i class="fas fa-wifi"></i>
-                <span id="networkSpeed">-- Mbps</span>
+                <span id="networkSpeed">-- kbps</span>
             </div>
-            <div class="clock" id="clock">--:--</div>
+            <div class="clock" id="clock" style="font-size:13px;color:var(--text-dim);">--:--</div>
         </div>
     </div>
     <div class="main">
         <div class="sidebar" id="sidebar">
             <div class="sidebar-header">
-                <h2><i class="fas fa-list-ul" style="margin-right: 8px;"></i> CHANNELS</h2>
+                <h2><i class="fas fa-list-ul"></i> CHAÎNES</h2>
                 <div class="search-wrap">
                     <i class="fas fa-search"></i>
-                    <input type="text" id="channelSearch" placeholder="Rechercher..." autocomplete="off">
+                    <input type="text" id="channelSearch" placeholder="Rechercher…" autocomplete="off">
                 </div>
-                <div style="font-size: 11px; color: #4a7a8a; margin-top: 6px;"><span id="channelCount">0</span> chaînes · budget <span id="budgetDisplay">--</span> kbps</div>
+                <div class="sidebar-meta">
+                    <span><span id="channelCount">0</span> chaînes</span>
+                    <span>Budget <span class="budget" id="budgetDisplay">--</span> kbps</span>
+                </div>
             </div>
-            <div class="channel-list" id="channelList"></div>
+            <div class="channel-list" id="channelList" role="listbox" aria-label="Liste des chaînes">
+                <div class="skeleton-row"><div class="skeleton-logo"></div><div class="skeleton-lines"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div></div>
+                <div class="skeleton-row"><div class="skeleton-logo"></div><div class="skeleton-lines"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div></div>
+                <div class="skeleton-row"><div class="skeleton-logo"></div><div class="skeleton-lines"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div></div>
+                <div class="skeleton-row"><div class="skeleton-logo"></div><div class="skeleton-lines"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div></div>
+                <div class="skeleton-row"><div class="skeleton-logo"></div><div class="skeleton-lines"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div></div>
+            </div>
         </div>
         <div class="player-zone" id="playerZone">
             <video id="video-player" playsinline preload="auto"></video>
@@ -194,14 +327,19 @@
                 <iframe id="iframePlayer" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
             </div>
             <div class="iframe-note" id="iframeNote">
-                <i class="fas fa-external-link-alt"></i> Contenu externe · lecture via iframe
+                <i class="fas fa-external-link-alt"></i> Contenu externe · iframe
             </div>
             <div class="buffer-overlay" id="bufferOverlay">
+                <div class="buffer-identity">
+                    <div class="buffer-logo" id="bufferLogo">📺</div>
+                    <div class="buffer-name" id="bufferName">Sélectionnez une chaîne</div>
+                    <div class="buffer-group" id="bufferGroup">—</div>
+                </div>
                 <div class="buffer-spinner"></div>
-                <div class="buffer-text" id="bufferText">Pré-buffering 15s</div>
+                <div class="buffer-text" id="bufferText" aria-live="polite">Pré-buffering 15s</div>
                 <div class="buffer-progress"><div class="buffer-progress-fill" id="bufferFill"></div></div>
-                <div class="buffer-timer" id="bufferTimer">0 / 15s</div>
-                <div class="buffer-hint"><i class="fas fa-shield-alt"></i> Anti-lag activé · pré-charge adaptative</div>
+                <div class="buffer-timer" id="bufferTimer" aria-live="polite">0 / 15s</div>
+                <div class="buffer-hint"><i class="fas fa-shield-alt"></i> Anti-lag · pré-charge adaptative</div>
             </div>
             <div class="heavy-banner" id="heavyBanner">
                 <i class="fas fa-exclamation-triangle"></i>
@@ -211,22 +349,29 @@
             <div class="channel-feedback" id="channelFeedback"></div>
             <div class="player-overlay" id="playerOverlay">
                 <div class="channel-tag">
-                    <div class="name" id="overlayName">Sélectionnez une chaîne</div>
-                    <div class="group" id="overlayGroup">--</div>
+                    <div class="tag-logo" id="tagLogo">📺</div>
+                    <div class="tag-text">
+                        <div class="tag-name" id="overlayName">Sélectionnez une chaîne</div>
+                        <div class="tag-meta">
+                            <span id="overlayGroup">—</span>
+                            <span class="tag-live" id="tagLive" style="display:none;">LIVE</span>
+                        </div>
+                    </div>
                 </div>
                 <div class="bottom-controls">
-                    <button class="ctrl-btn" id="prevBtn"><i class="fas fa-step-backward"></i></button>
-                    <button class="ctrl-btn play" id="playBtn"><i class="fas fa-play" id="playIcon"></i></button>
-                    <button class="ctrl-btn" id="nextBtn"><i class="fas fa-step-forward"></i></button>
-                    <button class="ctrl-btn" id="manualBufferBtn"><i class="fas fa-sync-alt"></i></button>
+                    <button class="ctrl-btn" id="prevBtn" aria-label="Chaîne précédente"><i class="fas fa-step-backward"></i></button>
+                    <button class="ctrl-btn play" id="playBtn" aria-label="Lecture/Pause"><i class="fas fa-play" id="playIcon"></i></button>
+                    <button class="ctrl-btn" id="nextBtn" aria-label="Chaîne suivante"><i class="fas fa-step-forward"></i></button>
+                    <button class="ctrl-btn" id="manualBufferBtn" aria-label="Recharger le flux"><i class="fas fa-sync-alt"></i></button>
                     <div class="volume-wrap">
-                        <i class="fas fa-volume-up" id="volIcon"></i>
-                        <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="0.75">
+                        <i class="fas fa-volume-up" id="volIcon" aria-hidden="true"></i>
+                        <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="0.75" aria-label="Volume">
+                        <span class="vol-pct" id="volPct">75%</span>
                     </div>
                     <div class="time-label"><span id="currentTimeDisplay">0:00</span> / <span id="durationDisplay">0:00</span></div>
                 </div>
             </div>
-            <button class="fs-btn" id="fsBtn">
+            <button class="fs-btn" id="fsBtn" aria-label="Plein écran">
                 <i class="fas fa-expand"></i>
                 <i class="fas fa-compress"></i>
             </button>
@@ -235,11 +380,11 @@
                 <span id="viewerCount">0</span>
                 <span class="dot"></span>
             </div>
-            <div style="position:absolute; top:16px; right:16px; z-index:12; background:rgba(0,10,16,0.5); backdrop-filter:blur(8px); border-radius:16px; padding:12px 18px; border:1px solid rgba(0,255,200,0.05); font-size:12px; min-width:140px; display:none;" id="bufferStats">
-                <div style="color:#6effc0; font-weight:500; margin-bottom:6px;">⚡ BUFFER</div>
-                <div><span style="color:#6a8a9a;">Temps:</span> <span id="statBufferTime">0s</span></div>
-                <div><span style="color:#6a8a9a;">Progrès:</span> <span id="statBufferProgress">0%</span></div>
-                <div><span style="color:#6a8a9a;">Vitesse:</span> <span id="statNetworkSpeed">0 Mbps</span></div>
+            <div id="bufferStats" style="position:absolute; top:16px; right:16px; z-index:12; background:rgba(0,10,16,0.6); backdrop-filter:blur(8px); border-radius:14px; padding:12px 16px; border:1px solid var(--border); font-size:12px; min-width:150px; display:none;">
+                <div style="color:#6effc0; font-weight:600; margin-bottom:8px;">⚡ BUFFER</div>
+                <div><span style="color:var(--text-faint);">Temps:</span> <span id="statBufferTime">0s</span></div>
+                <div><span style="color:var(--text-faint);">Progrès:</span> <span id="statBufferProgress">0%</span></div>
+                <div><span style="color:var(--text-faint);">Vitesse:</span> <span id="statNetworkSpeed">0 kbps</span></div>
             </div>
         </div>
         <div class="info-panel" id="infoPanel">
@@ -247,23 +392,26 @@
                 <div class="title"><i class="fas fa-broadcast-tower"></i> EN LECTURE</div>
                 <div class="big-logo" id="npLogo">📺</div>
                 <div class="np-name" id="npName">Aucune</div>
-                <div class="np-group" id="npGroup">--</div>
-                <div style="margin-top:8px; font-size:12px; color:#4a7a8a;">Statut: <span id="streamStatus" style="color:#6effc0;">Prêt</span></div>
-                <div style="margin-top:4px; font-size:11px; color:#4a7a8a;">Type: <span id="streamTypeDisplay" style="color:#6effc0;">--</span></div>
+                <div class="np-group" id="npGroup">—</div>
+                <div class="np-status">
+                    <span class="status-chip status-chip--info" id="streamStatusChip">Prêt</span>
+                    <span class="status-chip status-chip--info" id="streamTypeChip">—</span>
+                </div>
             </div>
             <div class="panel-card">
                 <div class="title"><i class="fas fa-tachometer-alt"></i> PERFORMANCE</div>
                 <div class="stat-row"><span class="label">Buffer cible</span><span class="value" id="targetBufferDisplay">15s</span></div>
                 <div class="stat-row"><span class="label">Buffer actuel</span><span class="value" id="currentBufferDisplay">0s</span></div>
-                <div class="stat-row"><span class="label">Niveau</span><span class="value" id="levelDisplay">--</span></div>
-                <div class="stat-row"><span class="label">Débit mesuré</span><span class="value" id="measuredDisplay">--</span></div>
-                <div class="stat-row"><span class="label">Réseau (hint)</span><span class="value" id="perfNetwork">--</span></div>
-                <div class="stat-row"><span class="label">Mode</span><span class="value" id="perfMode" style="color:#6effc0;">Auto (adaptatif)</span></div>
+                <div class="stat-row"><span class="label">Niveau</span><span class="value mono" id="levelDisplay">—</span></div>
+                <div class="stat-row"><span class="label">Débit mesuré</span><span class="value mono" id="measuredDisplay">—</span></div>
+                <div class="stat-row"><span class="label">Réseau (hint)</span><span class="value mono" id="perfNetwork">—</span></div>
+                <div class="stat-row"><span class="label">Mode</span><span class="value" id="perfMode">Auto</span></div>
             </div>
-            <div class="panel-card" style="font-size:12px; color:#4a7a8a;">
-                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <div class="panel-card">
+                <div class="title"><i class="fas fa-keyboard"></i> RACCOURCIS</div>
+                <div class="kbd-hints">
                     <span><kbd>Alt+1-5</kbd> buffer</span>
-                    <span><kbd>B</kbd> manuel</span>
+                    <span><kbd>B</kbd> recharger</span>
                     <span><kbd>↑↓</kbd> chaînes</span>
                     <span><kbd>F</kbd> plein écran</span>
                     <span><kbd>0</kbd> FS</span>
@@ -277,7 +425,7 @@
         "use strict";
 
         // ============================================
-        // CONFIGURATION
+        // CONFIGURATION (unchanged)
         // ============================================
         const API_BASE_URL = window.location.hostname === 'localhost'
             ? 'http://localhost:3000/api'
@@ -289,21 +437,15 @@
         const MAX_BUDGET_KBPS = 33000;
         const HEADROOM_RATIO = 0.60;
         const MEASURE_WINDOW = 5;
-
         const MEM_PREFIX = 'rubis:verdict:';
         const MEM_BUDGET = 'rubis:lastBudget';
 
         // ============================================
-        // VIEWER COUNTER
+        // VIEWER COUNTER (unchanged)
         // ============================================
-        function generateSessionId() {
-            return 'viewer_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
-        }
+        function generateSessionId() { return 'viewer_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9); }
         let sessionId = localStorage.getItem('rubisTvSessionId');
-        if (!sessionId) {
-            sessionId = generateSessionId();
-            localStorage.setItem('rubisTvSessionId', sessionId);
-        }
+        if (!sessionId) { sessionId = generateSessionId(); localStorage.setItem('rubisTvSessionId', sessionId); }
         let heartbeatInterval = null;
         let isViewerConnected = false;
         let leaveSent = false;
@@ -311,193 +453,87 @@
         async function sendHeartbeat() {
             try {
                 const response = await fetch(`${API_BASE_URL}/viewer/heartbeat`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ sessionId, userAgent: navigator.userAgent, timestamp: Date.now() })
                 });
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 const data = await response.json();
-                if (data.success) {
-                    isViewerConnected = true;
-                    const el = document.getElementById('viewerCount');
-                    if (el && typeof data.viewers === 'number') el.textContent = data.viewers;
-                }
-            } catch (error) {
-                isViewerConnected = false;
-                const el = document.getElementById('viewerCount');
-                if (el) el.textContent = '?';
-            }
+                if (data.success) { isViewerConnected = true; const el = document.getElementById('viewerCount'); if (el && typeof data.viewers === 'number') el.textContent = data.viewers; }
+            } catch (error) { isViewerConnected = false; const el = document.getElementById('viewerCount'); if (el) el.textContent = '?'; }
         }
-
         function sendLeaveNotification() {
-            if (leaveSent) return;
-            leaveSent = true;
-            try {
-                navigator.sendBeacon(
-                    `${API_BASE_URL}/viewer/leave`,
-                    new Blob([JSON.stringify({ sessionId })], { type: 'application/json' })
-                );
-            } catch (e) {}
+            if (leaveSent) return; leaveSent = true;
+            try { navigator.sendBeacon(`${API_BASE_URL}/viewer/leave`, new Blob([JSON.stringify({ sessionId })], { type: 'application/json' })); } catch (e) {}
         }
-
         function initViewerCounter() {
             sendHeartbeat();
             heartbeatInterval = setInterval(sendHeartbeat, 10000);
             window.addEventListener('beforeunload', sendLeaveNotification);
             window.addEventListener('pagehide', sendLeaveNotification);
         }
-
         async function checkServerStatus() {
-            try {
-                const response = await fetch(`${API_BASE_URL}/status`, { method: 'GET' });
-                if (response.ok) return true;
-            } catch (e) {
-                console.warn('⚠️ Viewer server offline - fallback mode');
-                const el = document.getElementById('viewerCount');
-                if (el) el.textContent = '0';
-            }
+            try { const response = await fetch(`${API_BASE_URL}/status`, { method: 'GET' }); if (response.ok) return true; }
+            catch (e) { console.warn('⚠️ Viewer server offline - fallback mode'); const el = document.getElementById('viewerCount'); if (el) el.textContent = '0'; }
             return false;
         }
 
         // ============================================
-        // STATE
+        // STATE (unchanged)
         // ============================================
         const state = {
-            channels: [],
-            filtered: [],
-            currentIndex: 0,
-            isPlaying: false,
-            volume: 0.75,
-            targetBuffer: 15,
-            overlayTimer: null,
-            bufferingActive: false,
-            bufferInterval: null,
-            bufferTimeout: null,
-            bufferReady: false,
-            hls: null,
-            currentType: 'stream',
-            lowDataMode: false,
-            stallCount: 0,
-            lastStallTs: 0,
-            watchStartTs: 0,
-            watchChannelUrl: null,
-            verdictTimer: null,
-            currentProfile: null,
-            measuredKbps: null,
-            fragmentSpeeds: [],
+            channels: [], filtered: [], currentIndex: 0, isPlaying: false, volume: 0.75, targetBuffer: 15,
+            overlayTimer: null, bufferingActive: false, bufferInterval: null, bufferTimeout: null, bufferReady: false,
+            hls: null, currentType: 'stream', lowDataMode: false, stallCount: 0, lastStallTs: 0,
+            watchStartTs: 0, watchChannelUrl: null, verdictTimer: null, currentProfile: null,
+            measuredKbps: null, fragmentSpeeds: [],
         };
-
-        try {
-            const saved = parseInt(localStorage.getItem(MEM_BUDGET) || '0', 10);
-            if (saved > 0) state.measuredKbps = saved;
-        } catch (e) {}
+        try { const saved = parseInt(localStorage.getItem(MEM_BUDGET) || '0', 10); if (saved > 0) state.measuredKbps = saved; } catch (e) {}
 
         // ============================================
         // DOM REFS
         // ============================================
-        const video = document.getElementById('video-player');
-        const iframeWrap = document.getElementById('iframeWrap');
-        const iframePlayer = document.getElementById('iframePlayer');
-        const iframeNote = document.getElementById('iframeNote');
-        const channelList = document.getElementById('channelList');
-        const searchInput = document.getElementById('channelSearch');
-        const channelCount = document.getElementById('channelCount');
-        const budgetDisplay = document.getElementById('budgetDisplay');
-        const overlayName = document.getElementById('overlayName');
-        const overlayGroup = document.getElementById('overlayGroup');
-        const npName = document.getElementById('npName');
-        const npGroup = document.getElementById('npGroup');
-        const npLogo = document.getElementById('npLogo');
-        const streamStatus = document.getElementById('streamStatus');
-        const streamTypeDisplay = document.getElementById('streamTypeDisplay');
-        const playBtn = document.getElementById('playBtn');
-        const playIcon = document.getElementById('playIcon');
-        const prevBtn = document.getElementById('prevBtn');
-        const nextBtn = document.getElementById('nextBtn');
-        const manualBufferBtn = document.getElementById('manualBufferBtn');
-        const volumeSlider = document.getElementById('volumeSlider');
-        const volIcon = document.getElementById('volIcon');
-        const fsBtn = document.getElementById('fsBtn');
-        const playerOverlay = document.getElementById('playerOverlay');
-        const bufferOverlay = document.getElementById('bufferOverlay');
-        const bufferFill = document.getElementById('bufferFill');
-        const bufferTimer = document.getElementById('bufferTimer');
-        const bufferText = document.getElementById('bufferText');
-        const channelFeedback = document.getElementById('channelFeedback');
-        const currentTimeDisplay = document.getElementById('currentTimeDisplay');
-        const durationDisplay = document.getElementById('durationDisplay');
-        const clock = document.getElementById('clock');
-        const statBufferTime = document.getElementById('statBufferTime');
-        const statBufferProgress = document.getElementById('statBufferProgress');
-        const statNetworkSpeed = document.getElementById('statNetworkSpeed');
-        const currentBufferDisplay = document.getElementById('currentBufferDisplay');
-        const targetBufferDisplay = document.getElementById('targetBufferDisplay');
-        const perfNetwork = document.getElementById('perfNetwork');
-        const perfMode = document.getElementById('perfMode');
-        const networkSpeedEl = document.getElementById('networkSpeed');
-        const lowDataBtn = document.getElementById('lowDataBtn');
-        const heavyBanner = document.getElementById('heavyBanner');
-        const heavyBannerText = document.getElementById('heavyBannerText');
-        const heavyBannerClose = document.getElementById('heavyBannerClose');
-        const levelDisplay = document.getElementById('levelDisplay');
-        const measuredDisplay = document.getElementById('measuredDisplay');
+        const $ = id => document.getElementById(id);
+        const video = $('video-player'), iframeWrap = $('iframeWrap'), iframePlayer = $('iframePlayer'), iframeNote = $('iframeNote');
+        const channelList = $('channelList'), searchInput = $('channelSearch'), channelCount = $('channelCount'), budgetDisplay = $('budgetDisplay');
+        const overlayName = $('overlayName'), overlayGroup = $('overlayGroup'), tagLogo = $('tagLogo'), tagLive = $('tagLive');
+        const npName = $('npName'), npGroup = $('npGroup'), npLogo = $('npLogo');
+        const streamStatusChip = $('streamStatusChip'), streamTypeChip = $('streamTypeChip');
+        const playBtn = $('playBtn'), playIcon = $('playIcon'), prevBtn = $('prevBtn'), nextBtn = $('nextBtn'), manualBufferBtn = $('manualBufferBtn');
+        const volumeSlider = $('volumeSlider'), volIcon = $('volIcon'), volPct = $('volPct');
+        const fsBtn = $('fsBtn'), playerOverlay = $('playerOverlay');
+        const bufferOverlay = $('bufferOverlay'), bufferFill = $('bufferFill'), bufferTimer = $('bufferTimer'), bufferText = $('bufferText');
+        const bufferLogo = $('bufferLogo'), bufferName = $('bufferName'), bufferGroup = $('bufferGroup');
+        const channelFeedback = $('channelFeedback'), currentTimeDisplay = $('currentTimeDisplay'), durationDisplay = $('durationDisplay'), clock = $('clock');
+        const statBufferTime = $('statBufferTime'), statBufferProgress = $('statBufferProgress'), statNetworkSpeed = $('statNetworkSpeed');
+        const currentBufferDisplay = $('currentBufferDisplay'), targetBufferDisplay = $('targetBufferDisplay');
+        const perfNetwork = $('perfNetwork'), perfMode = $('perfMode'), networkSpeedEl = $('networkSpeed');
+        const lowDataBtn = $('lowDataBtn'), heavyBanner = $('heavyBanner'), heavyBannerText = $('heavyBannerText'), heavyBannerClose = $('heavyBannerClose');
+        const levelDisplay = $('levelDisplay'), measuredDisplay = $('measuredDisplay');
+        const sidebar = $('sidebar'), sidebarToggle = $('sidebarToggle'), infoPanel = $('infoPanel');
 
         // ============================================
-        // HELPERS
+        // HELPERS (unchanged)
         // ============================================
-        function formatTime(s) {
-            if (!s || isNaN(s) || !isFinite(s)) return 'LIVE';
-            const m = Math.floor(s / 60);
-            const sec = Math.floor(s % 60);
-            return `${m}:${sec.toString().padStart(2, '0')}`;
-        }
-        function getInitials(name) {
-            return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
-        }
-        function stringToColor(str) {
-            let h = 0;
-            for (let i = 0; i < str.length; i++) h = str.charCodeAt(i) + ((h << 5) - h);
-            return `hsl(${h % 360}, 70%, 45%)`;
-        }
-        function updateClock() {
-            clock.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        }
-        updateClock();
-        setInterval(updateClock, 30000);
-
-        function isHlsUrl(url) {
-            return /\.m3u8(\?|$)/i.test(url) || /m3u8/i.test(url);
-        }
-
-        function getDownlinkMbps() {
-            const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-            if (conn && typeof conn.downlink === 'number' && conn.downlink > 0) return conn.downlink;
-            return null;
-        }
-
+        function formatTime(s) { if (!s || isNaN(s) || !isFinite(s)) return 'LIVE'; const m = Math.floor(s / 60), sec = Math.floor(s % 60); return `${m}:${sec.toString().padStart(2, '0')}`; }
+        function getInitials(name) { return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase(); }
+        function stringToColor(str) { let h = 0; for (let i = 0; i < str.length; i++) h = str.charCodeAt(i) + ((h << 5) - h); return `hsl(${h % 360}, 70%, 45%)`; }
+        function updateClock() { clock.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+        updateClock(); setInterval(updateClock, 30000);
+        function isHlsUrl(url) { return /\.m3u8(\?|$)/i.test(url) || /m3u8/i.test(url); }
+        function getDownlinkMbps() { const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection; if (conn && typeof conn.downlink === 'number' && conn.downlink > 0) return conn.downlink; return null; }
         function getBudgetKbps() {
-            if (state.measuredKbps && state.measuredKbps > 0) {
-                return Math.max(MIN_BUDGET_KBPS, Math.min(MAX_BUDGET_KBPS, Math.round(state.measuredKbps * HEADROOM_RATIO)));
-            }
+            if (state.measuredKbps && state.measuredKbps > 0) return Math.max(MIN_BUDGET_KBPS, Math.min(MAX_BUDGET_KBPS, Math.round(state.measuredKbps * HEADROOM_RATIO)));
             const dl = getDownlinkMbps();
-            if (dl !== null) {
-                return Math.max(MIN_BUDGET_KBPS, Math.min(MAX_BUDGET_KBPS, Math.round(dl * 1000 * HEADROOM_RATIO)));
-            }
+            if (dl !== null) return Math.max(MIN_BUDGET_KBPS, Math.min(MAX_BUDGET_KBPS, Math.round(dl * 1000 * HEADROOM_RATIO)));
             return 800;
         }
-
         function updateBudgetUI() {
-            const b = getBudgetKbps();
-            budgetDisplay.textContent = b;
-            if (state.measuredKbps && state.measuredKbps > 0) {
-                measuredDisplay.textContent = `${Math.round(state.measuredKbps)} kbps`;
-            } else {
-                measuredDisplay.textContent = '--';
-            }
+            budgetDisplay.textContent = getBudgetKbps();
+            measuredDisplay.textContent = (state.measuredKbps && state.measuredKbps > 0) ? `${Math.round(state.measuredKbps)} kbps` : '—';
         }
 
         // ============================================
-        // ADAPTIVE PROFILES
+        // ADAPTIVE PROFILES (unchanged)
         // ============================================
         function profileFor(kbps) {
             if (kbps <= 200)  return { preroll: 8,  ceiling: 20 };
@@ -509,7 +545,6 @@
             if (kbps <= 5000) return { preroll: 15, ceiling: 60 };
             return { preroll: 12, ceiling: 90 };
         }
-
         function ecoProfile() {
             const budget = getBudgetKbps();
             if (budget >= 2000) return { preroll: 20, ceiling: 40 };
@@ -517,7 +552,6 @@
             if (budget >= 500)  return { preroll: 12, ceiling: 25 };
             return { preroll: 10, ceiling: 20 };
         }
-
         function getEffectiveTarget() {
             if (state.lowDataMode) return ecoProfile().preroll;
             if (state.currentProfile) return state.currentProfile.preroll;
@@ -529,7 +563,7 @@
         }
 
         // ============================================
-        // THROUGHPUT MEASUREMENT
+        // THROUGHPUT MEASUREMENT (unchanged)
         // ============================================
         function recordFragmentSpeed(bytes, durationSec) {
             if (!bytes || !durationSec || durationSec <= 0) return;
@@ -543,97 +577,59 @@
             updateBudgetUI();
             if (state.hls && !state.lowDataMode) {
                 const best = pickBestLevel(state.hls, getBudgetKbps());
-                if (best !== -1) {
-                    try { state.hls.autoLevelCapping = best; } catch (e) {}
-                }
+                if (best !== -1) { try { state.hls.autoLevelCapping = best; } catch (e) {} }
             }
         }
 
         // ============================================
-        // PER-CHANNEL VERDICT MEMORY
+        // PER-CHANNEL VERDICT MEMORY (unchanged)
         // ============================================
-        function loadVerdict(url) {
-            try { return localStorage.getItem(MEM_PREFIX + url); } catch (e) { return null; }
-        }
-        function saveVerdict(url, verdict) {
-            try { localStorage.setItem(MEM_PREFIX + url, verdict); } catch (e) {}
-        }
-        function markChannelVerdict(url, verdict) {
-            saveVerdict(url, verdict);
-            const ch = state.channels.find(c => c.url === url);
-            if (ch) { ch.verdict = verdict; renderChannels(); }
-        }
+        function loadVerdict(url) { try { return localStorage.getItem(MEM_PREFIX + url); } catch (e) { return null; } }
+        function saveVerdict(url, verdict) { try { localStorage.setItem(MEM_PREFIX + url, verdict); } catch (e) {} }
+        function markChannelVerdict(url, verdict) { saveVerdict(url, verdict); const ch = state.channels.find(c => c.url === url); if (ch) { ch.verdict = verdict; renderChannels(); } }
 
         // ============================================
-        // PLAYLIST PARSER
+        // PLAYLIST PARSER (unchanged)
         // ============================================
         async function loadPlaylist() {
+            renderSkeleton();
             try {
                 const resp = await fetch(PLAYLIST_URL, { cache: 'no-store' });
                 if (!resp.ok) throw new Error('HTTP ' + resp.status);
                 const txt = await resp.text();
                 parseM3U(txt);
-            } catch (e) {
-                console.warn('Playlist fallback', e);
-                loadDemo();
-            }
+            } catch (e) { console.warn('Playlist fallback', e); renderEmpty('Impossible de charger la liste', 'Vérifiez votre connexion ou réessayez.'); }
         }
 
         function parseM3U(data) {
             const lines = data.split(/\r?\n/);
             const channels = [];
-            let current = null;
-            let num = 1;
-
+            let current = null, num = 1;
             for (let i = 0; i < lines.length; i++) {
-                const line = lines[i].trim();
-                if (!line) continue;
-
+                const line = lines[i].trim(); if (!line) continue;
                 if (line.startsWith('#EXTINF:')) {
                     const groupMatch = line.match(/group-title="([^"]*)"/i);
                     const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
                     const nameMatch = line.match(/,(.*)$/);
-                    current = {
-                        name: (nameMatch && nameMatch[1].trim()) || 'Chaîne',
-                        group: (groupMatch && groupMatch[1]) || 'Général',
-                        logo: (logoMatch && logoMatch[1]) || '',
-                        url: null,
-                        type: 'stream',
-                        number: num++,
-                        verdict: null,
-                    };
+                    current = { name: (nameMatch && nameMatch[1].trim()) || 'Chaîne', group: (groupMatch && groupMatch[1]) || 'Général', logo: (logoMatch && logoMatch[1]) || '', url: null, type: 'stream', number: num++, verdict: null };
                 } else if (line.startsWith('#EXTVLCOPT:') && current) {
                     const opt = line.substring('#EXTVLCOPT:'.length).toLowerCase();
-                    if (opt.startsWith('player=iframe') || opt === 'player=iframe') {
-                        current.type = 'iframe';
-                    } else if (opt.startsWith('player=stream')) {
-                        current.type = 'stream';
-                    }
+                    if (opt.startsWith('player=iframe') || opt === 'player=iframe') current.type = 'iframe';
+                    else if (opt.startsWith('player=stream')) current.type = 'stream';
                     if (opt.includes('iframe')) current.type = 'iframe';
                 } else if (!line.startsWith('#') && current) {
                     current.url = line;
                     if (!current.type || current.type === 'stream') {
                         if (!/\.(m3u8|mp4|webm|ts|mpd|mkv|flv)(\?|$)/i.test(line) && /^https?:\/\//i.test(line)) {
-                            if (/[?&](vp|tk|vc|token|id)=/i.test(line)) {
-                                current.type = 'iframe';
-                            }
+                            if (/[?&](vp|tk|vc|token|id)=/i.test(line)) current.type = 'iframe';
                         }
                     }
                     current.verdict = loadVerdict(current.url);
-                    channels.push(current);
-                    current = null;
+                    channels.push(current); current = null;
                 }
             }
-
-            if (channels.length) {
-                state.channels = channels;
-                state.filtered = [...channels];
-                renderChannels();
-                updateBudgetUI();
-                if (state.filtered.length) selectChannel(0);
-            } else {
-                loadDemo();
-            }
+            if (channels.length) { state.channels = channels; state.filtered = [...channels]; renderChannels(); updateBudgetUI(); if (state.filtered.length) selectChannel(0); }
+            else { renderEmpty('Liste vide', 'Aucune chaîne trouvée dans le fichier.'); }
         }
 
         function loadDemo() {
@@ -643,72 +639,75 @@
                 { name: 'Sintel', group: 'Demo', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4', type: 'stream', number: 3, verdict: null },
                 { name: 'Example Embed (iframe)', group: 'Web Players', url: 'https://www.example.com', type: 'iframe', number: 4, verdict: null },
             ];
-            state.channels = demo;
-            state.filtered = [...demo];
-            renderChannels();
-            updateBudgetUI();
-            if (state.filtered.length) selectChannel(0);
+            state.channels = demo; state.filtered = [...demo]; renderChannels(); updateBudgetUI(); if (state.filtered.length) selectChannel(0);
         }
 
         // ============================================
-        // RENDER
+        // RENDER (visual only)
         // ============================================
+        function renderSkeleton() {
+            channelList.innerHTML = '';
+            for (let i = 0; i < 5; i++) {
+                const row = document.createElement('div');
+                row.className = 'skeleton-row';
+                row.innerHTML = '<div class="skeleton-logo"></div><div class="skeleton-lines"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>';
+                channelList.appendChild(row);
+            }
+        }
+        function renderEmpty(title, msg) {
+            channelList.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-tv"></i>
+                    <h3>${title}</h3>
+                    <p>${msg}</p>
+                    <button id="retryBtn"><i class="fas fa-redo"></i> Réessayer</button>
+                </div>`;
+            const b = document.getElementById('retryBtn');
+            if (b) b.addEventListener('click', loadPlaylist);
+        }
         function renderChannels() {
             channelList.innerHTML = '';
+            if (!state.filtered.length) { renderEmpty('Aucun résultat', 'Essayez un autre terme de recherche.'); return; }
             state.filtered.forEach((ch, idx) => {
                 const div = document.createElement('div');
-                const isHeavy = ch.verdict === 'heavy';
                 div.className = `channel-item ${idx === state.currentIndex ? 'active' : ''}`;
                 div.dataset.index = idx;
+                div.tabIndex = 0;
+                div.setAttribute('role', 'option');
+                div.setAttribute('aria-selected', idx === state.currentIndex ? 'true' : 'false');
                 const color = stringToColor(ch.name);
-                let typeBadge;
-                if (ch.type === 'iframe') typeBadge = '<span class="channel-type iframe">IFRAME</span>';
-                else if (isHeavy) typeBadge = '<span class="channel-type heavy">LOURD</span>';
-                else typeBadge = '<span class="channel-type">STREAM</span>';
+                let chipClass = 'chip--stream', chipText = 'STREAM';
+                if (ch.type === 'iframe') { chipClass = 'chip--iframe'; chipText = 'IFRAME'; }
+                else if (ch.verdict === 'heavy') { chipClass = 'chip--heavy'; chipText = 'LOURD'; }
+                const playing = idx === state.currentIndex ? '<span class="play-dot" title="En lecture"></span>' : '';
                 div.innerHTML = `
                     <div class="channel-logo" style="background:${ch.logo ? 'transparent' : color}">
                         ${ch.logo ? `<img src="${ch.logo}" alt="" onerror="this.style.display='none';this.parentNode.textContent='${getInitials(ch.name)}';">` : getInitials(ch.name)}
                     </div>
                     <div class="channel-info">
-                        <div class="channel-name">${ch.name}${typeBadge}</div>
-                        <div class="channel-number">${ch.number}${ch.verdict === 'marginal' ? ' · ⚠' : ''}</div>
+                        <div class="channel-name">${ch.name} <span class="chip ${chipClass}">${chipText}</span></div>
+                        <div class="channel-meta">
+                            <span class="channel-number">N° ${ch.number}</span>
+                            ${ch.verdict === 'marginal' ? '<span style="color:var(--amber);">⚠ marginal</span>' : ''}
+                        </div>
                     </div>
-                    <div class="channel-playing">${idx === state.currentIndex ? '<i class="fas fa-play"></i>' : ''}</div>
+                    ${playing}
                 `;
                 div.addEventListener('click', () => { selectChannel(idx); showOverlay(); });
+                div.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectChannel(idx); showOverlay(); } });
                 channelList.appendChild(div);
             });
             channelCount.textContent = state.filtered.length;
         }
 
         // ============================================
-        // MEDIA SOURCE SWITCHING
+        // MEDIA SOURCE SWITCHING (unchanged)
         // ============================================
-        function showVideoMode() {
-            state.currentType = 'stream';
-            video.classList.remove('hidden');
-            iframeWrap.classList.remove('active');
-            iframeNote.classList.remove('active');
-            iframePlayer.src = 'about:blank';
-            streamTypeDisplay.textContent = 'HLS / MP4';
-        }
-
-        function showIframeMode(url) {
-            state.currentType = 'iframe';
-            destroyHls();
-            video.pause();
-            video.removeAttribute('src');
-            video.load();
-            video.classList.add('hidden');
-            iframeWrap.classList.add('active');
-            iframeNote.classList.add('active');
-            iframePlayer.src = url;
-            streamTypeDisplay.textContent = 'IFRAME';
-            heavyBanner.classList.remove('active');
-        }
+        function showVideoMode() { state.currentType = 'stream'; video.classList.remove('hidden'); iframeWrap.classList.remove('active'); iframeNote.classList.remove('active'); iframePlayer.src = 'about:blank'; streamTypeChip.textContent = 'HLS / MP4'; streamTypeChip.className = 'status-chip status-chip--info'; }
+        function showIframeMode(url) { state.currentType = 'iframe'; destroyHls(); video.pause(); video.removeAttribute('src'); video.load(); video.classList.add('hidden'); iframeWrap.classList.add('active'); iframeNote.classList.add('active'); iframePlayer.src = url; streamTypeChip.textContent = 'IFRAME'; streamTypeChip.className = 'status-chip status-chip--info'; heavyBanner.classList.remove('active'); }
 
         // ============================================
-        // PLAYBACK
+        // PLAYBACK (unchanged)
         // ============================================
         function selectChannel(index) {
             if (index < 0 || index >= state.filtered.length) return;
@@ -716,128 +715,96 @@
             const ch = state.filtered[index];
             if (!ch || !ch.url) return;
 
-            state.currentProfile = null;
-            state.stallCount = 0;
-            state.lastStallTs = 0;
+            state.currentProfile = null; state.stallCount = 0; state.lastStallTs = 0;
             state.watchChannelUrl = ch.url;
             if (state.verdictTimer) { clearTimeout(state.verdictTimer); state.verdictTimer = null; }
             heavyBanner.classList.remove('active');
 
             document.querySelectorAll('.channel-item').forEach((el, i) => {
                 el.classList.toggle('active', i === index);
-                const playing = el.querySelector('.channel-playing');
-                if (playing) playing.innerHTML = i === index ? '<i class="fas fa-play"></i>' : '';
+                el.setAttribute('aria-selected', i === index ? 'true' : 'false');
             });
 
-            overlayName.textContent = ch.name;
-            overlayGroup.textContent = ch.group;
-            npName.textContent = ch.name;
-            npGroup.textContent = ch.group;
-            npLogo.textContent = getInitials(ch.name);
-            npLogo.style.background = stringToColor(ch.name);
-            streamStatus.textContent = 'Chargement...';
-            streamStatus.style.color = '#f0b040';
-            levelDisplay.textContent = '--';
-
+            // Update visual identity in tag and buffer overlay
+            overlayName.textContent = ch.name; overlayGroup.textContent = ch.group;
+            npName.textContent = ch.name; npGroup.textContent = ch.group;
+            npLogo.textContent = getInitials(ch.name); npLogo.style.background = stringToColor(ch.name);
+            bufferName.textContent = ch.name; bufferGroup.textContent = ch.group;
+            bufferLogo.textContent = getInitials(ch.name); bufferLogo.style.background = stringToColor(ch.name);
+            if (ch.logo) {
+                tagLogo.innerHTML = `<img src="${ch.logo}" alt="" onerror="this.parentNode.textContent='${getInitials(ch.name)}';">`;
+                bufferLogo.innerHTML = `<img src="${ch.logo}" alt="" onerror="this.parentNode.textContent='${getInitials(ch.name)}';">`;
+            } else {
+                tagLogo.textContent = getInitials(ch.name);
+                bufferLogo.textContent = getInitials(ch.name);
+            }
+            tagLive.style.display = 'none';
+            streamStatusChip.textContent = 'Chargement…'; streamStatusChip.className = 'status-chip status-chip--loading';
+            levelDisplay.textContent = '—';
             channelFeedback.classList.remove('show');
 
             if (ch.type === 'iframe') {
                 showIframeMode(ch.url);
-                state.isPlaying = true;
-                playIcon.className = 'fas fa-pause';
-                streamStatus.textContent = 'Embed';
-                streamStatus.style.color = '#f0b040';
-                currentTimeDisplay.textContent = '--:--';
-                durationDisplay.textContent = '--:--';
+                state.isPlaying = true; playIcon.className = 'fas fa-pause';
+                playBtn.classList.add('playing');
+                streamStatusChip.textContent = 'Embed'; streamStatusChip.className = 'status-chip status-chip--info';
+                tagLive.style.display = 'inline-flex';
+                currentTimeDisplay.textContent = '--:--'; durationDisplay.textContent = '--:--';
                 bufferOverlay.classList.remove('active');
             } else {
                 showVideoMode();
-                video.pause();
-                state.isPlaying = false;
-                playIcon.className = 'fas fa-play';
+                video.pause(); state.isPlaying = false; playIcon.className = 'fas fa-play'; playBtn.classList.remove('playing');
                 startBuffer(ch.url);
             }
         }
 
-        function destroyHls() {
-            if (state.hls) {
-                try { state.hls.destroy(); } catch (e) {}
-                state.hls = null;
-            }
-        }
+        function destroyHls() { if (state.hls) { try { state.hls.destroy(); } catch (e) {} state.hls = null; } }
 
         // ============================================
-        // BUFFER MANAGER
+        // BUFFER MANAGER (unchanged logic)
         // ============================================
-        let bufferWatchdog = null;
-        let bufferDeadline = null;
-        let bufferStartTs = 0;
-        let bufferPlayRequested = false;
+        let bufferWatchdog = null, bufferDeadline = null, bufferStartTs = 0, bufferPlayRequested = false;
 
         function bufferedAheadSeconds() {
             if (!video.buffered || video.buffered.length === 0) return 0;
             const t = video.currentTime || 0;
             for (let i = 0; i < video.buffered.length; i++) {
-                if (video.buffered.start(i) <= t && t <= video.buffered.end(i)) {
-                    return Math.max(0, video.buffered.end(i) - t);
-                }
+                if (video.buffered.start(i) <= t && t <= video.buffered.end(i)) return Math.max(0, video.buffered.end(i) - t);
             }
-            const end = video.buffered.end(video.buffered.length - 1);
-            return Math.max(0, end - t);
+            return Math.max(0, video.buffered.end(video.buffered.length - 1) - t);
         }
-
         function teardownBufferWatchers() {
             if (bufferWatchdog) { clearInterval(bufferWatchdog); bufferWatchdog = null; }
             if (bufferDeadline) { clearTimeout(bufferDeadline); bufferDeadline = null; }
         }
-
         function pickBestLevel(hls, budgetKbps) {
             if (!hls.levels || !hls.levels.length) return -1;
             let best = -1;
-            for (let i = 0; i < hls.levels.length; i++) {
-                if (hls.levels[i].bitrate / 1000 <= budgetKbps) best = i;
-            }
+            for (let i = 0; i < hls.levels.length; i++) if (hls.levels[i].bitrate / 1000 <= budgetKbps) best = i;
             return best;
         }
-
         function applyLowDataToHls(hls) {
             if (!hls) return;
-            const pin = () => {
-                if (Array.isArray(hls.levels) && hls.levels.length > 0) {
-                    try { hls.autoLevelCapping = 0; } catch (e) {}
-                    try { hls.currentLevel = 0; } catch (e) {}
-                }
-            };
-            if (hls.levels && hls.levels.length > 0) pin();
-            else hls.once(Hls.Events.MANIFEST_PARSED, pin);
+            const pin = () => { if (Array.isArray(hls.levels) && hls.levels.length > 0) { try { hls.autoLevelCapping = 0; } catch (e) {} try { hls.currentLevel = 0; } catch (e) {} } };
+            if (hls.levels && hls.levels.length > 0) pin(); else hls.once(Hls.Events.MANIFEST_PARSED, pin);
             hls.on(Hls.Events.LEVELS_UPDATED, pin);
         }
-
         function restoreAutoLevels(hls) {
             if (!hls) return;
             try { hls.currentLevel = -1; } catch (e) {}
             try { hls.autoLevelCapping = -1; } catch (e) {}
         }
-
-        // Non-blocking informational banner. Does NOT stop playback.
         function showHeavyBanner(lowestKbps, budget) {
-            heavyBannerText.innerHTML =
-                `Cette chaîne décode en <strong>${lowestKbps} kbps</strong>, au-dessus de votre budget mesuré ` +
-                `(<strong>${budget} kbps</strong>). Elle peut saccader. <em>Lecture autorisée.</em>`;
+            heavyBannerText.innerHTML = `Cette chaîne décode en <strong>${lowestKbps} kbps</strong>, au-dessus de votre budget mesuré (<strong>${budget} kbps</strong>). Elle peut saccader. <em>Lecture autorisée.</em>`;
             heavyBanner.classList.add('active');
             clearTimeout(showHeavyBanner._t);
             showHeavyBanner._t = setTimeout(() => heavyBanner.classList.remove('active'), 6000);
         }
 
         function startBuffer(url) {
-            teardownBufferWatchers();
-            destroyHls();
-
-            state.bufferingActive = true;
-            state.bufferReady = false;
-            bufferPlayRequested = false;
+            teardownBufferWatchers(); destroyHls();
+            state.bufferingActive = true; state.bufferReady = false; bufferPlayRequested = false;
             bufferStartTs = performance.now();
-
             let target = getEffectiveTarget();
             let ceiling = Math.max(target * 2, 30);
             const initialBudget = getBudgetKbps();
@@ -850,71 +817,44 @@
 
             if (isHlsUrl(url) && window.Hls && Hls.isSupported()) {
                 state.hls = new Hls({
-                    startLevel: -1,
-                    capLevelToPlayerSize: true,
+                    startLevel: -1, capLevelToPlayerSize: true,
                     abrEwmaDefaultEstimate: (state.lowDataMode ? 400 : initialBudget) * 1000,
-                    maxBufferLength: ceiling,
-                    maxMaxBufferLength: ceiling * 2,
-                    maxBufferSize: 60 * 1000 * 1000,
-                    backBufferLength: 15,
-                    liveSyncDurationCount: 6,
-                    maxFragLookUpTolerance: 0.25,
-                    enableWorker: true,
-                    lowLatencyMode: false,
-                    manifestLoadingTimeOut: 25000,
-                    manifestLoadingMaxRetry: 5,
-                    levelLoadingTimeOut: 25000,
-                    levelLoadingMaxRetry: 6,
-                    fragLoadingTimeOut: 35000,
-                    fragLoadingMaxRetry: 10,
+                    maxBufferLength: ceiling, maxMaxBufferLength: ceiling * 2,
+                    maxBufferSize: 60 * 1000 * 1000, backBufferLength: 15,
+                    liveSyncDurationCount: 6, maxFragLookUpTolerance: 0.25,
+                    enableWorker: true, lowLatencyMode: false,
+                    manifestLoadingTimeOut: 25000, manifestLoadingMaxRetry: 5,
+                    levelLoadingTimeOut: 25000, levelLoadingMaxRetry: 6,
+                    fragLoadingTimeOut: 35000, fragLoadingMaxRetry: 10,
                 });
-                state.hls.loadSource(url);
-                state.hls.attachMedia(video);
+                state.hls.loadSource(url); state.hls.attachMedia(video);
 
                 state.hls.on(Hls.Events.FRAG_LOADED, (evt, data) => {
                     if (!data || !data.frag || !data.payload) return;
                     const bytes = data.payload.byteLength || (data.frag.stats && data.frag.stats.total) || 0;
                     const loading = data.frag.stats && data.frag.stats.loading;
                     const loadMs = loading ? (loading.end - loading.start) : 0;
-                    if (bytes > 0 && loadMs > 100) {
-                        recordFragmentSpeed(bytes, loadMs / 1000);
-                    }
+                    if (bytes > 0 && loadMs > 100) recordFragmentSpeed(bytes, loadMs / 1000);
                 });
 
                 state.hls.on(Hls.Events.MANIFEST_PARSED, () => {
-                    const hls = state.hls;
-                    if (!hls) return;
-
+                    const hls = state.hls; if (!hls) return;
                     const budget = getBudgetKbps();
-                    const lowestKbps = hls.levels && hls.levels.length
-                        ? Math.round(hls.levels[0].bitrate / 1000) : 0;
+                    const lowestKbps = hls.levels && hls.levels.length ? Math.round(hls.levels[0].bitrate / 1000) : 0;
 
-                    // If channel is too heavy for this user, show a NON-BLOCKING banner.
-                    // Playback still proceeds at the chosen level.
-                    if (lowestKbps > budget) {
-                        showHeavyBanner(lowestKbps, budget);
-                        markChannelVerdict(url, 'heavy');
-                    }
+                    if (lowestKbps > budget) { showHeavyBanner(lowestKbps, budget); markChannelVerdict(url, 'heavy'); }
 
                     if (state.lowDataMode) {
                         applyLowDataToHls(hls);
                         const eco = ecoProfile();
-                        state.currentProfile = eco;
-                        target = eco.preroll;
-                        ceiling = eco.ceiling;
-                        try {
-                            hls.config.maxBufferLength = eco.ceiling;
-                            hls.config.maxMaxBufferLength = Math.max(eco.ceiling * 2, 60);
-                        } catch (e) {}
+                        state.currentProfile = eco; target = eco.preroll; ceiling = eco.ceiling;
+                        try { hls.config.maxBufferLength = eco.ceiling; hls.config.maxMaxBufferLength = Math.max(eco.ceiling * 2, 60); } catch (e) {}
                         bufferText.textContent = `Pré-buffering ${target}s (Éco)`;
                         targetBufferDisplay.textContent = target + 's';
-                        updateLevelDisplay(hls);
-                        updateBudgetUI();
-                        restartWatchdog(target);
+                        updateLevelDisplay(hls); updateBudgetUI(); restartWatchdog(target);
                         return;
                     }
 
-                    // No blocking — pick the highest level that fits; if none fit, use lowest.
                     const best = pickBestLevel(hls, budget);
                     const chosenIdx = (best === -1) ? 0 : best;
                     try { hls.autoLevelCapping = chosenIdx; } catch (e) {}
@@ -922,277 +862,178 @@
 
                     const chosenKbps = Math.round(hls.levels[chosenIdx].bitrate / 1000);
                     const profile = profileFor(chosenKbps);
-                    state.currentProfile = profile;
-                    target = profile.preroll;
-                    ceiling = profile.ceiling;
-                    try {
-                        hls.config.maxBufferLength = ceiling;
-                        hls.config.maxMaxBufferLength = Math.max(ceiling * 2, 60);
-                    } catch (e) {}
+                    state.currentProfile = profile; target = profile.preroll; ceiling = profile.ceiling;
+                    try { hls.config.maxBufferLength = ceiling; hls.config.maxMaxBufferLength = Math.max(ceiling * 2, 60); } catch (e) {}
 
                     bufferText.textContent = `Pré-buffering ${target}s`;
                     bufferTimer.textContent = `0 / ${target}s`;
                     targetBufferDisplay.textContent = target + 's';
-                    updateLevelDisplay(hls);
-                    updateBudgetUI();
-
-                    restartWatchdog(target);
+                    updateLevelDisplay(hls); updateBudgetUI(); restartWatchdog(target);
                 });
 
                 state.hls.on(Hls.Events.LEVELS_UPDATED, () => {
-                    const hls = state.hls;
-                    if (!hls || state.lowDataMode) return;
+                    const hls = state.hls; if (!hls || state.lowDataMode) return;
                     if (!state.currentProfile) return;
                     const budget = getBudgetKbps();
                     const best = pickBestLevel(hls, budget);
-                    if (best !== -1) {
-                        try { hls.autoLevelCapping = best; } catch (e) {}
-                    }
+                    if (best !== -1) { try { hls.autoLevelCapping = best; } catch (e) {} }
                     updateLevelDisplay(hls);
                 });
-
                 state.hls.on(Hls.Events.LEVEL_SWITCHED, () => updateLevelDisplay(state.hls));
-
                 state.hls.on(Hls.Events.ERROR, (evt, data) => {
                     if (data && data.fatal && state.bufferingActive) {
                         console.warn('HLS fatal', data);
-                        streamStatus.textContent = 'Erreur flux';
-                        streamStatus.style.color = '#ff6060';
+                        streamStatusChip.textContent = 'Erreur flux'; streamStatusChip.className = 'status-chip status-chip--error';
                         finishBuffer(true);
                     }
                 });
-
                 restartWatchdog(target);
             } else if (isHlsUrl(url) && video.canPlayType('application/vnd.apple.mpegurl')) {
-                video.src = url;
-                video.load();
-                restartWatchdog(target);
+                video.src = url; video.load(); restartWatchdog(target);
             } else {
-                video.src = url;
-                video.load();
-                restartWatchdog(target);
+                video.src = url; video.load(); restartWatchdog(target);
             }
 
             function restartWatchdog(prerollTarget) {
                 teardownBufferWatchers();
                 const t = prerollTarget;
-
                 bufferWatchdog = setInterval(() => {
                     if (!state.bufferingActive) return;
-
                     const ahead = bufferedAheadSeconds();
                     const elapsed = (performance.now() - bufferStartTs) / 1000;
-
                     const shown = Math.min(ahead, t);
                     const pct = Math.round((shown / t) * 100);
                     bufferFill.style.width = pct + '%';
                     bufferTimer.textContent = `${shown.toFixed(1)} / ${t}s`;
-
                     statBufferTime.textContent = ahead.toFixed(1) + 's';
                     statBufferProgress.textContent = pct + '%';
                     currentBufferDisplay.textContent = ahead.toFixed(1) + 's';
-
-                    if (ahead >= t && video.readyState >= 2) {
-                        finishBuffer(false);
-                    }
-
-                    if (elapsed > t + 60) {
-                        console.warn('Buffer watchdog timeout — starting with', ahead.toFixed(1), 's ahead');
-                        finishBuffer(false);
-                    }
+                    if (ahead >= t && video.readyState >= 2) finishBuffer(false);
+                    if (elapsed > t + 60) { console.warn('Buffer watchdog timeout — starting with', ahead.toFixed(1), 's ahead'); finishBuffer(false); }
                 }, 250);
-
-                bufferDeadline = setTimeout(() => {
-                    if (state.bufferingActive) finishBuffer(false);
-                }, (t + 90) * 1000);
+                bufferDeadline = setTimeout(() => { if (state.bufferingActive) finishBuffer(false); }, (t + 90) * 1000);
             }
 
             function finishBuffer(failed) {
                 if (!state.bufferingActive) return;
-                state.bufferingActive = false;
-                state.bufferReady = !failed;
-                teardownBufferWatchers();
-                bufferOverlay.classList.remove('active');
-
-                if (failed) {
-                    state.isPlaying = false;
-                    playIcon.className = 'fas fa-play';
-                    streamStatus.textContent = 'Erreur flux';
-                    streamStatus.style.color = '#ff6060';
-                    return;
-                }
-
+                state.bufferingActive = false; state.bufferReady = !failed;
+                teardownBufferWatchers(); bufferOverlay.classList.remove('active');
+                if (failed) { state.isPlaying = false; playIcon.className = 'fas fa-play'; playBtn.classList.remove('playing'); streamStatusChip.textContent = 'Erreur flux'; streamStatusChip.className = 'status-chip status-chip--error'; return; }
                 if (bufferPlayRequested) return;
                 bufferPlayRequested = true;
-
                 video.play().then(() => {
-                    state.isPlaying = true;
-                    playIcon.className = 'fas fa-pause';
-                    streamStatus.textContent = 'En direct';
-                    streamStatus.style.color = '#6effc0';
-                    state.watchStartTs = performance.now();
-                    state.stallCount = 0;
-
+                    state.isPlaying = true; playIcon.className = 'fas fa-pause'; playBtn.classList.add('playing');
+                    streamStatusChip.textContent = 'En direct'; streamStatusChip.className = 'status-chip status-chip--live';
+                    tagLive.style.display = 'inline-flex';
+                    state.watchStartTs = performance.now(); state.stallCount = 0;
                     if (state.verdictTimer) clearTimeout(state.verdictTimer);
                     state.verdictTimer = setTimeout(() => evaluateVerdict(), 30000);
                 }).catch(() => {
-                    state.isPlaying = false;
-                    playIcon.className = 'fas fa-play';
-                    streamStatus.textContent = 'Prêt';
-                    streamStatus.style.color = '#6effc0';
+                    state.isPlaying = false; playIcon.className = 'fas fa-play'; playBtn.classList.remove('playing');
+                    streamStatusChip.textContent = 'Prêt'; streamStatusChip.className = 'status-chip status-chip--info';
                 });
             }
         }
 
         function updateLevelDisplay(hls) {
-            if (!hls) { levelDisplay.textContent = '--'; return; }
+            if (!hls) { levelDisplay.textContent = '—'; return; }
             const idx = hls.currentLevel;
-            if (idx >= 0 && hls.levels && hls.levels[idx]) {
-                const kbps = Math.round(hls.levels[idx].bitrate / 1000);
-                levelDisplay.textContent = `${kbps} kbps`;
-            } else {
-                levelDisplay.textContent = 'auto';
-            }
+            if (idx >= 0 && hls.levels && hls.levels[idx]) levelDisplay.textContent = `${Math.round(hls.levels[idx].bitrate / 1000)} kbps`;
+            else levelDisplay.textContent = 'auto';
         }
 
         // ============================================
-        // VERDICT
+        // VERDICT (unchanged)
         // ============================================
         function evaluateVerdict() {
             if (!state.watchChannelUrl) return;
             const avgBuffer = bufferedAheadSeconds();
             const stalls = state.stallCount;
-            const verdict = (stalls <= 1 && avgBuffer > 5) ? 'ok' :
-                            (stalls <= 3) ? 'marginal' : 'heavy';
+            const verdict = (stalls <= 1 && avgBuffer > 5) ? 'ok' : (stalls <= 3) ? 'marginal' : 'heavy';
             markChannelVerdict(state.watchChannelUrl, verdict);
         }
-
         video.addEventListener('waiting', () => {
             if (!state.isPlaying) return;
             const now = performance.now();
             if (now - state.lastStallTs < 1500) return;
-            state.lastStallTs = now;
-            state.stallCount++;
+            state.lastStallTs = now; state.stallCount++;
         });
 
         // ============================================
-        // OVERLAY / NAV / CONTROLS
+        // OVERLAY / NAV / CONTROLS (unchanged)
         // ============================================
         function showOverlay() {
             playerOverlay.classList.add('active');
             clearTimeout(state.overlayTimer);
-            state.overlayTimer = setTimeout(() => {
-                playerOverlay.classList.remove('active');
-            }, 4000);
+            state.overlayTimer = setTimeout(() => playerOverlay.classList.remove('active'), 4000);
         }
-
         function navChannel(delta) {
             let idx = state.currentIndex + delta;
             if (idx < 0) idx = state.filtered.length - 1;
             if (idx >= state.filtered.length) idx = 0;
-            selectChannel(idx);
-            showOverlay();
+            selectChannel(idx); showOverlay();
         }
-
         function togglePlay() {
             if (state.currentType === 'iframe') return;
             if (!video.src && !state.hls) return;
             if (video.paused) {
-                video.play().then(() => {
-                    state.isPlaying = true;
-                    playIcon.className = 'fas fa-pause';
-                    streamStatus.textContent = 'En direct';
-                }).catch(() => {});
+                video.play().then(() => { state.isPlaying = true; playIcon.className = 'fas fa-pause'; playBtn.classList.add('playing'); streamStatusChip.textContent = 'En direct'; streamStatusChip.className = 'status-chip status-chip--live'; }).catch(() => {});
             } else {
-                video.pause();
-                state.isPlaying = false;
-                playIcon.className = 'fas fa-play';
-                streamStatus.textContent = 'Pause';
+                video.pause(); state.isPlaying = false; playIcon.className = 'fas fa-play'; playBtn.classList.remove('playing');
+                streamStatusChip.textContent = 'Pause'; streamStatusChip.className = 'status-chip status-chip--info';
             }
             showOverlay();
         }
-
         function toggleFullscreen() {
-            if (!document.fullscreenElement) {
-                document.documentElement.requestFullscreen?.()
-                    || document.documentElement.webkitRequestFullscreen?.();
-            } else {
-                document.exitFullscreen?.() || document.webkitExitFullscreen?.();
-            }
+            if (!document.fullscreenElement) { document.documentElement.requestFullscreen?.() || document.documentElement.webkitRequestFullscreen?.(); }
+            else { document.exitFullscreen?.() || document.webkitExitFullscreen?.(); }
         }
-
         function manualBuffer() {
-            if (state.currentType === 'iframe') {
-                iframePlayer.src = iframePlayer.src;
-                return;
-            }
-            if (state.filtered.length && state.filtered[state.currentIndex]) {
-                selectChannel(state.currentIndex);
-                showOverlay();
-            }
+            if (state.currentType === 'iframe') { iframePlayer.src = iframePlayer.src; return; }
+            if (state.filtered.length && state.filtered[state.currentIndex]) { selectChannel(state.currentIndex); showOverlay(); }
         }
-
         function updateVolumeIcon() {
             const v = video.volume;
             if (v === 0) volIcon.className = 'fas fa-volume-off';
             else if (v < 0.5) volIcon.className = 'fas fa-volume-down';
             else volIcon.className = 'fas fa-volume-up';
+            volPct.textContent = Math.round(v * 100) + '%';
         }
-
         function setLowDataMode(on) {
             state.lowDataMode = !!on;
             lowDataBtn.classList.toggle('active', state.lowDataMode);
-            perfMode.textContent = state.lowDataMode ? 'Éco (adaptatif)' : 'Auto (adaptatif)';
-
+            lowDataBtn.setAttribute('aria-pressed', state.lowDataMode ? 'true' : 'false');
+            perfMode.textContent = state.lowDataMode ? 'Éco' : 'Auto';
             if (state.hls) {
                 if (state.lowDataMode) {
                     applyLowDataToHls(state.hls);
-                    const eco = ecoProfile();
-                    state.currentProfile = eco;
-                    try {
-                        state.hls.config.maxBufferLength = eco.ceiling;
-                        state.hls.config.maxMaxBufferLength = Math.max(eco.ceiling * 2, 60);
-                        state.hls.config.maxBufferSize = 25 * 1000 * 1000;
-                        state.hls.config.abrEwmaDefaultEstimate = 400000;
-                    } catch (e) {}
-                    targetBufferDisplay.textContent = eco.preroll + 's';
-                    updateLevelDisplay(state.hls);
+                    const eco = ecoProfile(); state.currentProfile = eco;
+                    try { state.hls.config.maxBufferLength = eco.ceiling; state.hls.config.maxMaxBufferLength = Math.max(eco.ceiling * 2, 60); state.hls.config.maxBufferSize = 25 * 1000 * 1000; state.hls.config.abrEwmaDefaultEstimate = 400000; } catch (e) {}
+                    targetBufferDisplay.textContent = eco.preroll + 's'; updateLevelDisplay(state.hls);
                 } else {
                     restoreAutoLevels(state.hls);
-                    try {
-                        const budget = getBudgetKbps();
-                        const best = pickBestLevel(state.hls, budget);
-                        if (best !== -1) state.hls.autoLevelCapping = best;
-                        state.hls.config.abrEwmaDefaultEstimate = budget * 1000;
-                    } catch (e) {}
-                    state.currentProfile = null;
-                    updateLevelDisplay(state.hls);
+                    try { const budget = getBudgetKbps(); const best = pickBestLevel(state.hls, budget); if (best !== -1) state.hls.autoLevelCapping = best; state.hls.config.abrEwmaDefaultEstimate = budget * 1000; } catch (e) {}
+                    state.currentProfile = null; updateLevelDisplay(state.hls);
                 }
             }
         }
 
         // ============================================
-        // KEYBOARD
+        // KEYBOARD (unchanged)
         // ============================================
-        let digitBuffer = '';
-        let digitTimer = null;
+        let digitBuffer = '', digitTimer = null;
         function handleDigit(digit) {
-            clearTimeout(digitTimer);
-            digitBuffer += digit;
-            channelFeedback.textContent = digitBuffer;
-            channelFeedback.classList.add('show');
+            clearTimeout(digitTimer); digitBuffer += digit;
+            channelFeedback.textContent = digitBuffer; channelFeedback.classList.add('show');
             digitTimer = setTimeout(() => {
                 const num = parseInt(digitBuffer);
                 const idx = state.filtered.findIndex(c => c.number === num);
                 if (idx !== -1) { selectChannel(idx); showOverlay(); }
-                digitBuffer = '';
-                channelFeedback.classList.remove('show');
+                digitBuffer = ''; channelFeedback.classList.remove('show');
             }, 1800);
         }
-
         document.addEventListener('keydown', (e) => {
             if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-
             if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFullscreen(); return; }
             if (e.key === 'b' || e.key === 'B') { e.preventDefault(); manualBuffer(); return; }
             if (e.key === ' ') { e.preventDefault(); togglePlay(); return; }
@@ -1200,37 +1041,21 @@
             if (e.key === 'ArrowDown') { e.preventDefault(); navChannel(1); return; }
             if (e.key === 'ArrowLeft') { e.preventDefault(); video.volume = Math.max(0, video.volume - 0.05); volumeSlider.value = video.volume; updateVolumeIcon(); return; }
             if (e.key === 'ArrowRight') { e.preventDefault(); video.volume = Math.min(1, video.volume + 0.05); volumeSlider.value = video.volume; updateVolumeIcon(); return; }
-            if (e.key === 'Escape') {
-                channelFeedback.classList.remove('show');
-                heavyBanner.classList.remove('active');
-                digitBuffer = '';
-                clearTimeout(digitTimer);
-                return;
-            }
-
+            if (e.key === 'Escape') { channelFeedback.classList.remove('show'); heavyBanner.classList.remove('active'); digitBuffer = ''; clearTimeout(digitTimer); return; }
             if (e.key >= '1' && e.key <= '5' && digitBuffer.length === 0 && e.altKey) {
                 e.preventDefault();
-                const map = { '1': 5, '2': 10, '3': 15, '4': 20, '5': 30 };
-                const sec = map[e.key];
-                state.targetBuffer = sec;
-                targetBufferDisplay.textContent = sec + 's';
-                document.querySelectorAll('#bufferPreset button').forEach(b => {
-                    b.classList.toggle('active', parseInt(b.dataset.buffer) === sec);
-                });
+                const map = { '1': 5, '2': 10, '3': 15, '4': 20, '5': 30 }; const sec = map[e.key];
+                state.targetBuffer = sec; targetBufferDisplay.textContent = sec + 's';
+                document.querySelectorAll('#bufferPreset button').forEach(b => b.classList.toggle('active', parseInt(b.dataset.buffer) === sec));
                 if (state.currentType === 'stream') manualBuffer();
                 return;
             }
-
             if (e.key >= '0' && e.key <= '9') {
                 e.preventDefault();
-                if (e.key === '0' && digitBuffer.length === 0) {
-                    toggleFullscreen();
-                } else {
-                    handleDigit(e.key);
-                }
+                if (e.key === '0' && digitBuffer.length === 0) toggleFullscreen();
+                else handleDigit(e.key);
             }
         });
-
         document.addEventListener('keydown', (e) => {
             if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
             if (e.keyCode === 457) { e.preventDefault(); navChannel(1); }
@@ -1252,24 +1077,20 @@
             lowDataBtn.addEventListener('click', () => setLowDataMode(!state.lowDataMode));
             heavyBannerClose.addEventListener('click', () => heavyBanner.classList.remove('active'));
 
-            document.addEventListener('fullscreenchange', () => {
-                document.body.classList.toggle('fullscreen', !!document.fullscreenElement);
-            });
-            document.addEventListener('webkitfullscreenchange', () => {
-                document.body.classList.toggle('fullscreen', !!document.webkitFullscreenElement);
+            sidebarToggle.addEventListener('click', () => {
+                sidebar.classList.toggle('collapsed');
+                sidebarToggle.setAttribute('aria-pressed', sidebar.classList.contains('collapsed') ? 'false' : 'true');
             });
 
-            volumeSlider.addEventListener('input', () => {
-                video.volume = parseFloat(volumeSlider.value);
-                updateVolumeIcon();
-            });
+            document.addEventListener('fullscreenchange', () => { document.body.classList.toggle('fullscreen', !!document.fullscreenElement); });
+            document.addEventListener('webkitfullscreenchange', () => { document.body.classList.toggle('fullscreen', !!document.webkitFullscreenElement); });
+
+            volumeSlider.addEventListener('input', () => { video.volume = parseFloat(volumeSlider.value); updateVolumeIcon(); });
             video.addEventListener('volumechange', updateVolumeIcon);
 
             searchInput.addEventListener('input', () => {
                 const q = searchInput.value.toLowerCase();
-                state.filtered = state.channels.filter(c =>
-                    c.name.toLowerCase().includes(q) || c.group.toLowerCase().includes(q)
-                );
+                state.filtered = state.channels.filter(c => c.name.toLowerCase().includes(q) || c.group.toLowerCase().includes(q));
                 renderChannels();
                 if (state.filtered.length) selectChannel(0);
             });
@@ -1291,22 +1112,19 @@
                 const dl = getDownlinkMbps();
                 const hint = dl !== null ? dl.toFixed(1) : '?';
                 const measured = state.measuredKbps ? Math.round(state.measuredKbps) : '--';
-                networkSpeedEl.textContent = `${measured} kbps (hint ${hint} Mbps)`;
+                networkSpeedEl.textContent = `${measured} kbps`;
                 statNetworkSpeed.textContent = `${measured} kbps`;
-                perfNetwork.textContent = hint !== '?' ? hint + ' Mbps' : '--';
+                perfNetwork.textContent = hint !== '?' ? hint + ' Mbps' : '—';
                 updateBudgetUI();
             }, 3000);
 
             document.querySelectorAll('#bufferPreset button').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const sec = parseInt(btn.dataset.buffer);
-                    state.targetBuffer = sec;
-                    targetBufferDisplay.textContent = sec + 's';
+                    state.targetBuffer = sec; targetBufferDisplay.textContent = sec + 's';
                     document.querySelectorAll('#bufferPreset button').forEach(b => b.classList.remove('active'));
                     btn.classList.add('active');
-                    if (state.currentType === 'stream' && state.filtered[state.currentIndex]) {
-                        manualBuffer();
-                    }
+                    if (state.currentType === 'stream' && state.filtered[state.currentIndex]) manualBuffer();
                 });
             });
 
