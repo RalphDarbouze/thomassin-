@@ -292,14 +292,10 @@
 
         const PLAYLIST_URL = 'https://gist.githubusercontent.com/RalphDarbouze/7fc242ebfecbba4f6854becb8b8abc94/raw/dc1e163689fb3086bd9848b6b6adced2d57d62ed/gistfile1.txt';
 
-        // Bounds for the throughput-based budget.
-        // At 100 kbps: budget = 70 kbps (only lowest tier, and barely)
-        // At 1.4 Mbps: budget ~ 840 kbps
-        // At 55 Mbps: budget ~ 33 Mbps (Starlink gets 4K)
-        const MIN_BUDGET_KBPS = 70;       // floor — below this nothing plays
-        const MAX_BUDGET_KBPS = 33000;    // cap — 33 Mbps is plenty for 4K
-        const HEADROOM_RATIO = 0.60;      // use 60% of measured throughput
-        const MEASURE_WINDOW = 5;         // median of last 5 fragment speeds
+        const MIN_BUDGET_KBPS = 70;
+        const MAX_BUDGET_KBPS = 33000;
+        const HEADROOM_RATIO = 0.60;
+        const MEASURE_WINDOW = 5;
 
         const MEM_PREFIX = 'rubis:verdict:';
         const MEM_BUDGET = 'rubis:lastBudget';
@@ -395,12 +391,10 @@
             watchChannelUrl: null,
             verdictTimer: null,
             currentProfile: null,
-            // Measured throughput (kbps), median of last N fragment speeds
             measuredKbps: null,
-            fragmentSpeeds: [],   // rolling window of last N measured kbps
+            fragmentSpeeds: [],
         };
 
-        // Restore last measured budget so we don't start at 70 on a Starlink
         try {
             const saved = parseInt(localStorage.getItem(MEM_BUDGET) || '0', 10);
             if (saved > 0) state.measuredKbps = saved;
@@ -490,8 +484,6 @@
             return null;
         }
 
-        // Budget = 60% of measured throughput, clamped. If we've never measured
-        // anything, fall back to the navigator hint, then to a conservative 800.
         function getBudgetKbps() {
             if (state.measuredKbps && state.measuredKbps > 0) {
                 return Math.max(MIN_BUDGET_KBPS, Math.min(MAX_BUDGET_KBPS, Math.round(state.measuredKbps * HEADROOM_RATIO)));
@@ -500,7 +492,7 @@
             if (dl !== null) {
                 return Math.max(MIN_BUDGET_KBPS, Math.min(MAX_BUDGET_KBPS, Math.round(dl * 1000 * HEADROOM_RATIO)));
             }
-            return 800;   // conservative default for unknown networks
+            return 800;
         }
 
         function updateBudgetUI() {
@@ -514,11 +506,8 @@
         }
 
         // ============================================
-        // ADAPTIVE PROFILE
+        // ADAPTIVE PROFILES
         // ============================================
-        // Given the chosen level's bitrate, pick a pre-roll and ceiling.
-        // At very low bitrates (100-300 kbps), shorter pre-roll, shallow ceiling.
-        // At high bitrates (Starlink), deeper pre-roll is fine.
         function profileFor(kbps) {
             if (kbps <= 200)  return { preroll: 8,  ceiling: 20 };
             if (kbps <= 400)  return { preroll: 10, ceiling: 25 };
@@ -527,11 +516,22 @@
             if (kbps <= 1100) return { preroll: 20, ceiling: 25 };
             if (kbps <= 2000) return { preroll: 20, ceiling: 30 };
             if (kbps <= 5000) return { preroll: 15, ceiling: 60 };
-            return { preroll: 12, ceiling: 90 };   // Starlink / fast
+            return { preroll: 12, ceiling: 90 };
+        }
+
+        // Éco mode profile — adaptive to measured budget.
+        // Fast links get a deeper cushion (cheap to fill); slow links get a
+        // shallower one (filling 20s at 200 kbps would take forever).
+        function ecoProfile() {
+            const budget = getBudgetKbps();
+            if (budget >= 2000) return { preroll: 20, ceiling: 40 };
+            if (budget >= 1000) return { preroll: 15, ceiling: 30 };
+            if (budget >= 500)  return { preroll: 12, ceiling: 25 };
+            return { preroll: 10, ceiling: 20 };
         }
 
         function getEffectiveTarget() {
-            if (state.lowDataMode) return 10;
+            if (state.lowDataMode) return ecoProfile().preroll;
             if (state.currentProfile) return state.currentProfile.preroll;
             const userTarget = state.targetBuffer;
             const dl = getDownlinkMbps();
@@ -541,11 +541,8 @@
         }
 
         // ============================================
-        // THROUGHPUT MEASUREMENT (from HLS.js fragment events)
+        // THROUGHPUT MEASUREMENT
         // ============================================
-        // HLS.js emits FRAG_LOADED with frag.stats.loading.end/start and the
-        // fragment's byte size. We convert that to kbps and keep a rolling
-        // median so a single spike (or a single stall) doesn't skew us.
         function recordFragmentSpeed(bytes, durationSec) {
             if (!bytes || !durationSec || durationSec <= 0) return;
             const kbps = (bytes * 8 / 1000) / durationSec;
@@ -556,7 +553,6 @@
             state.measuredKbps = sorted[Math.floor(sorted.length / 2)];
             try { localStorage.setItem(MEM_BUDGET, String(Math.round(state.measuredKbps))); } catch (e) {}
             updateBudgetUI();
-            // Re-apply the ABR cap with the new budget
             if (state.hls && !state.lowDataMode) {
                 const best = pickBestLevel(state.hls, getBudgetKbps());
                 if (best !== -1) {
@@ -581,7 +577,7 @@
         }
 
         // ============================================
-        // PLAYLIST PARSER (supports iframe via #EXTVLCOPT)
+        // PLAYLIST PARSER
         // ============================================
         async function loadPlaylist() {
             try {
@@ -784,7 +780,7 @@
         }
 
         // ============================================
-        // BUFFER MANAGER — adaptive per-channel + measured budget
+        // BUFFER MANAGER
         // ============================================
         let bufferWatchdog = null;
         let bufferDeadline = null;
@@ -878,18 +874,13 @@
                 state.hls.loadSource(url);
                 state.hls.attachMedia(video);
 
-                // Measure actual throughput from every fragment that loads
                 state.hls.on(Hls.Events.FRAG_LOADED, (evt, data) => {
                     if (!data || !data.frag || !data.payload) return;
                     const bytes = data.payload.byteLength || (data.frag.stats && data.frag.stats.total) || 0;
-                    const durSec = data.frag.duration || (data.frag.stats && data.frag.stats.loading && (data.frag.stats.loading.end - data.frag.stats.loading.start) / 1000) || 0;
-                    if (bytes > 0 && durSec > 0) {
-                        // Measure against the load time, not the media duration — that's real throughput
-                        const loading = data.frag.stats && data.frag.stats.loading;
-                        const loadMs = loading ? (loading.end - loading.start) : 0;
-                        if (loadMs > 100) {
-                            recordFragmentSpeed(bytes, loadMs / 1000);
-                        }
+                    const loading = data.frag.stats && data.frag.stats.loading;
+                    const loadMs = loading ? (loading.end - loading.start) : 0;
+                    if (bytes > 0 && loadMs > 100) {
+                        recordFragmentSpeed(bytes, loadMs / 1000);
                     }
                 });
 
@@ -898,16 +889,20 @@
                     if (!hls) return;
 
                     if (state.lowDataMode) {
+                        // Adaptive Éco: pre-roll and ceiling depend on measured budget
                         applyLowDataToHls(hls);
-                        state.currentProfile = { preroll: 10, ceiling: 30 };
-                        target = 10; ceiling = 30;
+                        const eco = ecoProfile();
+                        state.currentProfile = eco;
+                        target = eco.preroll;
+                        ceiling = eco.ceiling;
                         try {
-                            hls.config.maxBufferLength = 30;
-                            hls.config.maxMaxBufferLength = 60;
+                            hls.config.maxBufferLength = eco.ceiling;
+                            hls.config.maxMaxBufferLength = Math.max(eco.ceiling * 2, 60);
                         } catch (e) {}
                         bufferText.textContent = `Pré-buffering ${target}s (Éco)`;
                         targetBufferDisplay.textContent = target + 's';
                         updateLevelDisplay(hls);
+                        updateBudgetUI();
                         restartWatchdog(target);
                         return;
                     }
@@ -1161,22 +1156,25 @@
             else volIcon.className = 'fas fa-volume-up';
         }
 
+        // Éco: adaptive profile from measured budget. Pin lowest, cap ABR,
+        // and choose pre-roll/ceiling based on what the link can sustain.
         function setLowDataMode(on) {
             state.lowDataMode = !!on;
             lowDataBtn.classList.toggle('active', state.lowDataMode);
-            perfMode.textContent = state.lowDataMode ? 'Éco (stabilité max)' : 'Auto (adaptatif)';
+            perfMode.textContent = state.lowDataMode ? 'Éco (adaptatif)' : 'Auto (adaptatif)';
 
             if (state.hls) {
                 if (state.lowDataMode) {
                     applyLowDataToHls(state.hls);
+                    const eco = ecoProfile();
+                    state.currentProfile = eco;
                     try {
-                        state.hls.config.maxBufferLength = 30;
-                        state.hls.config.maxMaxBufferLength = 60;
+                        state.hls.config.maxBufferLength = eco.ceiling;
+                        state.hls.config.maxMaxBufferLength = Math.max(eco.ceiling * 2, 60);
                         state.hls.config.maxBufferSize = 25 * 1000 * 1000;
                         state.hls.config.abrEwmaDefaultEstimate = 400000;
                     } catch (e) {}
-                    state.currentProfile = { preroll: 10, ceiling: 30 };
-                    targetBufferDisplay.textContent = '10s';
+                    targetBufferDisplay.textContent = eco.preroll + 's';
                     updateLevelDisplay(state.hls);
                 } else {
                     restoreAutoLevels(state.hls);
