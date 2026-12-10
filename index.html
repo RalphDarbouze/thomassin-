@@ -116,6 +116,40 @@
         .iframe-wrap.active { display: block; }
         .iframe-wrap iframe { width: 100%; height: 100%; border: 0; background: #000; }
 
+        /* ---------- HOVER PREVIEW (new) ---------- */
+        .preview-overlay {
+            position: absolute; inset: 0; z-index: 18;
+            display: none; align-items: center; justify-content: center;
+            background: rgba(0, 8, 12, 0.55); backdrop-filter: blur(4px);
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+        .preview-overlay.active { display: flex; }
+        .preview-card {
+            display: flex; flex-direction: column; align-items: center; gap: 14px;
+            padding: 28px 36px;
+            background: rgba(0, 10, 16, 0.85); backdrop-filter: blur(10px);
+            border: 1px solid var(--border-strong); border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(79, 240, 176, 0.08);
+            max-width: min(80%, 520px); text-align: center;
+            animation: previewPop 0.18s ease;
+        }
+        @keyframes previewPop { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: scale(1); } }
+        .preview-logo {
+            width: 180px; height: 180px; border-radius: 24px;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 56px; color: #fff;
+            background: linear-gradient(145deg, #1b3a44, #0d222a);
+            box-shadow: 0 0 60px rgba(79, 240, 176, 0.12);
+            overflow: hidden;
+        }
+        .preview-logo img { width: 100%; height: 100%; object-fit: contain; padding: 12px; }
+        .preview-name { font-size: 22px; font-weight: 600; color: var(--text); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .preview-group { font-size: 12px; color: var(--green); text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600; }
+        .preview-tvg { font-size: 12px; color: var(--text-dim); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .preview-hint { font-size: 11px; color: var(--text-faint); margin-top: 4px; display: flex; align-items: center; gap: 6px; }
+        .preview-hint i { color: var(--green); }
+
         /* ---------- BUFFER OVERLAY ---------- */
         .buffer-overlay { position: absolute; inset: 0; background: rgba(0, 8, 12, 0.94); backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 30; opacity: 0; pointer-events: none; transition: opacity 0.4s ease; padding: 20px; text-align: center; }
         .buffer-overlay.active { opacity: 1; pointer-events: all; }
@@ -152,7 +186,8 @@
         .tag-logo img { width: 100%; height: 100%; object-fit: contain; }
         .tag-text { min-width: 0; flex: 1; }
         .tag-name { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .tag-meta { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--green); margin-top: 2px; }
+        .tag-meta { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--green); margin-top: 2px; flex-wrap: wrap; }
+        .tag-tvg { font-size: 11px; color: var(--text-dim); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
         .tag-live { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; letter-spacing: 1.5px; color: #ff6b6b; }
         .tag-live::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #ff4d4d; box-shadow: 0 0 8px #ff4d4d; animation: livePulse 1.6s infinite; }
 
@@ -243,6 +278,8 @@
         @media (max-width: 900px) {
             .info-panel { display: none; }
             .buffer-preset { display: none; }
+            .preview-logo { width: 140px; height: 140px; font-size: 44px; }
+            .preview-name { font-size: 18px; }
         }
         @media (max-width: 720px) {
             .sidebar { position: absolute; top: 0; left: 0; height: 100%; z-index: 30; box-shadow: 4px 0 30px rgba(0, 0, 0, 0.5); }
@@ -254,9 +291,11 @@
             .ctrl-btn.play { width: 48px; height: 48px; }
             .time-label { font-size: 11px; }
             .viewer-badge { display: none; }
+            .preview-logo { width: 120px; height: 120px; font-size: 38px; }
+            .preview-card { padding: 20px 24px; }
         }
         @media (prefers-reduced-motion: reduce) {
-            .marquee-track, .buffer-spinner, .viewer-badge .dot, .logo .live-chip::before, .chip--live::before, .tag-live::before, .play-dot { animation: none !important; }
+            .marquee-track, .buffer-spinner, .viewer-badge .dot, .logo .live-chip::before, .chip--live::before, .tag-live::before, .play-dot, .preview-card { animation: none !important; }
         }
     </style>
 </head>
@@ -329,6 +368,18 @@
             <div class="iframe-note" id="iframeNote">
                 <i class="fas fa-external-link-alt"></i> Contenu externe · iframe
             </div>
+
+            <!-- HOVER PREVIEW OVERLAY -->
+            <div class="preview-overlay" id="previewOverlay" aria-hidden="true">
+                <div class="preview-card">
+                    <div class="preview-logo" id="previewLogo">📺</div>
+                    <div class="preview-name" id="previewName">—</div>
+                    <div class="preview-group" id="previewGroup">—</div>
+                    <div class="preview-tvg" id="previewTvg" style="display:none;"></div>
+                    <div class="preview-hint"><i class="fas fa-mouse-pointer"></i> Cliquez pour regarder</div>
+                </div>
+            </div>
+
             <div class="buffer-overlay" id="bufferOverlay">
                 <div class="buffer-identity">
                     <div class="buffer-logo" id="bufferLogo">📺</div>
@@ -356,6 +407,7 @@
                             <span id="overlayGroup">—</span>
                             <span class="tag-live" id="tagLive" style="display:none;">LIVE</span>
                         </div>
+                        <div class="tag-tvg" id="tagTvg" style="display:none;"></div>
                     </div>
                 </div>
                 <div class="bottom-controls">
@@ -486,6 +538,7 @@
             hls: null, currentType: 'stream', lowDataMode: false, stallCount: 0, lastStallTs: 0,
             watchStartTs: 0, watchChannelUrl: null, verdictTimer: null, currentProfile: null,
             measuredKbps: null, fragmentSpeeds: [],
+            previewChannel: null, previewTimer: null,
         };
         try { const saved = parseInt(localStorage.getItem(MEM_BUDGET) || '0', 10); if (saved > 0) state.measuredKbps = saved; } catch (e) {}
 
@@ -495,7 +548,7 @@
         const $ = id => document.getElementById(id);
         const video = $('video-player'), iframeWrap = $('iframeWrap'), iframePlayer = $('iframePlayer'), iframeNote = $('iframeNote');
         const channelList = $('channelList'), searchInput = $('channelSearch'), channelCount = $('channelCount'), budgetDisplay = $('budgetDisplay');
-        const overlayName = $('overlayName'), overlayGroup = $('overlayGroup'), tagLogo = $('tagLogo'), tagLive = $('tagLive');
+        const overlayName = $('overlayName'), overlayGroup = $('overlayGroup'), tagLogo = $('tagLogo'), tagLive = $('tagLive'), tagTvg = $('tagTvg');
         const npName = $('npName'), npGroup = $('npGroup'), npLogo = $('npLogo');
         const streamStatusChip = $('streamStatusChip'), streamTypeChip = $('streamTypeChip');
         const playBtn = $('playBtn'), playIcon = $('playIcon'), prevBtn = $('prevBtn'), nextBtn = $('nextBtn'), manualBufferBtn = $('manualBufferBtn');
@@ -510,6 +563,7 @@
         const lowDataBtn = $('lowDataBtn'), heavyBanner = $('heavyBanner'), heavyBannerText = $('heavyBannerText'), heavyBannerClose = $('heavyBannerClose');
         const levelDisplay = $('levelDisplay'), measuredDisplay = $('measuredDisplay');
         const sidebar = $('sidebar'), sidebarToggle = $('sidebarToggle'), infoPanel = $('infoPanel');
+        const previewOverlay = $('previewOverlay'), previewLogo = $('previewLogo'), previewName = $('previewName'), previewGroup = $('previewGroup'), previewTvg = $('previewTvg');
 
         // ============================================
         // HELPERS (unchanged)
@@ -589,7 +643,7 @@
         function markChannelVerdict(url, verdict) { saveVerdict(url, verdict); const ch = state.channels.find(c => c.url === url); if (ch) { ch.verdict = verdict; renderChannels(); } }
 
         // ============================================
-        // PLAYLIST PARSER (unchanged)
+        // PLAYLIST PARSER (now captures tvg-name + tvg-description)
         // ============================================
         async function loadPlaylist() {
             renderSkeleton();
@@ -610,8 +664,17 @@
                 if (line.startsWith('#EXTINF:')) {
                     const groupMatch = line.match(/group-title="([^"]*)"/i);
                     const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
+                    const tvgNameMatch = line.match(/tvg-name="([^"]*)"/i);
+                    const tvgDescMatch = line.match(/tvg-description="([^"]*)"/i);
                     const nameMatch = line.match(/,(.*)$/);
-                    current = { name: (nameMatch && nameMatch[1].trim()) || 'Chaîne', group: (groupMatch && groupMatch[1]) || 'Général', logo: (logoMatch && logoMatch[1]) || '', url: null, type: 'stream', number: num++, verdict: null };
+                    current = {
+                        name: (nameMatch && nameMatch[1].trim()) || 'Chaîne',
+                        group: (groupMatch && groupMatch[1]) || 'Général',
+                        logo: (logoMatch && logoMatch[1]) || '',
+                        tvgName: (tvgNameMatch && tvgNameMatch[1]) || '',
+                        tvgDescription: (tvgDescMatch && tvgDescMatch[1]) || '',
+                        url: null, type: 'stream', number: num++, verdict: null
+                    };
                 } else if (line.startsWith('#EXTVLCOPT:') && current) {
                     const opt = line.substring('#EXTVLCOPT:'.length).toLowerCase();
                     if (opt.startsWith('player=iframe') || opt === 'player=iframe') current.type = 'iframe';
@@ -630,16 +693,6 @@
             }
             if (channels.length) { state.channels = channels; state.filtered = [...channels]; renderChannels(); updateBudgetUI(); if (state.filtered.length) selectChannel(0); }
             else { renderEmpty('Liste vide', 'Aucune chaîne trouvée dans le fichier.'); }
-        }
-
-        function loadDemo() {
-            const demo = [
-                { name: 'Big Buck Bunny', group: 'Demo', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4', type: 'stream', number: 1, verdict: null },
-                { name: 'Elephants Dream', group: 'Demo', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4', type: 'stream', number: 2, verdict: null },
-                { name: 'Sintel', group: 'Demo', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4', type: 'stream', number: 3, verdict: null },
-                { name: 'Example Embed (iframe)', group: 'Web Players', url: 'https://www.example.com', type: 'iframe', number: 4, verdict: null },
-            ];
-            state.channels = demo; state.filtered = [...demo]; renderChannels(); updateBudgetUI(); if (state.filtered.length) selectChannel(0);
         }
 
         // ============================================
@@ -693,11 +746,55 @@
                     </div>
                     ${playing}
                 `;
-                div.addEventListener('click', () => { selectChannel(idx); showOverlay(); });
-                div.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectChannel(idx); showOverlay(); } });
+                // Click → select
+                div.addEventListener('click', () => { hidePreview(); selectChannel(idx); showOverlay(); });
+                // Hover / focus → preview (visual only)
+                div.addEventListener('mouseenter', () => showPreview(ch));
+                div.addEventListener('mouseleave', () => hidePreview());
+                div.addEventListener('focus', () => showPreview(ch));
+                div.addEventListener('blur', () => hidePreview());
+                // Keyboard select
+                div.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hidePreview(); selectChannel(idx); showOverlay(); }
+                });
                 channelList.appendChild(div);
             });
             channelCount.textContent = state.filtered.length;
+        }
+
+        // ============================================
+        // HOVER PREVIEW (visual only, no stream fetch)
+        // ============================================
+        function showPreview(ch) {
+            if (!ch) return;
+            clearTimeout(state.previewTimer);
+            // If previewing the channel that's already playing, no need
+            if (state.filtered[state.currentIndex] && state.filtered[state.currentIndex].url === ch.url && state.isPlaying) return;
+
+            previewName.textContent = ch.name;
+            previewGroup.textContent = ch.group;
+            if (ch.tvgName || ch.tvgDescription) {
+                previewTvg.style.display = 'block';
+                previewTvg.textContent = ch.tvgName && ch.tvgDescription ? `${ch.tvgName} · ${ch.tvgDescription}`
+                                       : ch.tvgName ? ch.tvgName : ch.tvgDescription;
+            } else {
+                previewTvg.style.display = 'none';
+            }
+            if (ch.logo) {
+                previewLogo.innerHTML = `<img src="${ch.logo}" alt="" onerror="this.parentNode.textContent='${getInitials(ch.name)}'">`;
+                previewLogo.style.background = 'transparent';
+            } else {
+                previewLogo.textContent = getInitials(ch.name);
+                previewLogo.style.background = stringToColor(ch.name);
+            }
+            previewOverlay.classList.add('active');
+            // Auto-hide after 4s even if mouse doesn't move
+            state.previewTimer = setTimeout(() => hidePreview(), 4000);
+        }
+        function hidePreview() {
+            clearTimeout(state.previewTimer);
+            state.previewTimer = null;
+            previewOverlay.classList.remove('active');
         }
 
         // ============================================
@@ -707,7 +804,7 @@
         function showIframeMode(url) { state.currentType = 'iframe'; destroyHls(); video.pause(); video.removeAttribute('src'); video.load(); video.classList.add('hidden'); iframeWrap.classList.add('active'); iframeNote.classList.add('active'); iframePlayer.src = url; streamTypeChip.textContent = 'IFRAME'; streamTypeChip.className = 'status-chip status-chip--info'; heavyBanner.classList.remove('active'); }
 
         // ============================================
-        // PLAYBACK (unchanged)
+        // PLAYBACK (unchanged, plus tvg info in tag)
         // ============================================
         function selectChannel(index) {
             if (index < 0 || index >= state.filtered.length) return;
@@ -719,6 +816,7 @@
             state.watchChannelUrl = ch.url;
             if (state.verdictTimer) { clearTimeout(state.verdictTimer); state.verdictTimer = null; }
             heavyBanner.classList.remove('active');
+            hidePreview();
 
             document.querySelectorAll('.channel-item').forEach((el, i) => {
                 el.classList.toggle('active', i === index);
@@ -731,6 +829,17 @@
             npLogo.textContent = getInitials(ch.name); npLogo.style.background = stringToColor(ch.name);
             bufferName.textContent = ch.name; bufferGroup.textContent = ch.group;
             bufferLogo.textContent = getInitials(ch.name); bufferLogo.style.background = stringToColor(ch.name);
+
+            // tvg-name / tvg-description under the tag name
+            if (ch.tvgName || ch.tvgDescription) {
+                tagTvg.style.display = 'block';
+                tagTvg.textContent = ch.tvgName && ch.tvgDescription ? `${ch.tvgName} · ${ch.tvgDescription}`
+                                    : ch.tvgName ? ch.tvgName : ch.tvgDescription;
+            } else {
+                tagTvg.style.display = 'none';
+                tagTvg.textContent = '';
+            }
+
             if (ch.logo) {
                 tagLogo.innerHTML = `<img src="${ch.logo}" alt="" onerror="this.parentNode.textContent='${getInitials(ch.name)}';">`;
                 bufferLogo.innerHTML = `<img src="${ch.logo}" alt="" onerror="this.parentNode.textContent='${getInitials(ch.name)}';">`;
@@ -1037,11 +1146,11 @@
             if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFullscreen(); return; }
             if (e.key === 'b' || e.key === 'B') { e.preventDefault(); manualBuffer(); return; }
             if (e.key === ' ') { e.preventDefault(); togglePlay(); return; }
-            if (e.key === 'ArrowUp') { e.preventDefault(); navChannel(-1); return; }
-            if (e.key === 'ArrowDown') { e.preventDefault(); navChannel(1); return; }
+            if (e.key === 'ArrowUp') { e.preventDefault(); hidePreview(); navChannel(-1); return; }
+            if (e.key === 'ArrowDown') { e.preventDefault(); hidePreview(); navChannel(1); return; }
             if (e.key === 'ArrowLeft') { e.preventDefault(); video.volume = Math.max(0, video.volume - 0.05); volumeSlider.value = video.volume; updateVolumeIcon(); return; }
             if (e.key === 'ArrowRight') { e.preventDefault(); video.volume = Math.min(1, video.volume + 0.05); volumeSlider.value = video.volume; updateVolumeIcon(); return; }
-            if (e.key === 'Escape') { channelFeedback.classList.remove('show'); heavyBanner.classList.remove('active'); digitBuffer = ''; clearTimeout(digitTimer); return; }
+            if (e.key === 'Escape') { channelFeedback.classList.remove('show'); heavyBanner.classList.remove('active'); hidePreview(); digitBuffer = ''; clearTimeout(digitTimer); return; }
             if (e.key >= '1' && e.key <= '5' && digitBuffer.length === 0 && e.altKey) {
                 e.preventDefault();
                 const map = { '1': 5, '2': 10, '3': 15, '4': 20, '5': 30 }; const sec = map[e.key];
@@ -1070,8 +1179,8 @@
             loadPlaylist();
 
             playBtn.addEventListener('click', togglePlay);
-            prevBtn.addEventListener('click', () => { navChannel(-1); showOverlay(); });
-            nextBtn.addEventListener('click', () => { navChannel(1); showOverlay(); });
+            prevBtn.addEventListener('click', () => { hidePreview(); navChannel(-1); showOverlay(); });
+            nextBtn.addEventListener('click', () => { hidePreview(); navChannel(1); showOverlay(); });
             manualBufferBtn.addEventListener('click', manualBuffer);
             fsBtn.addEventListener('click', toggleFullscreen);
             lowDataBtn.addEventListener('click', () => setLowDataMode(!state.lowDataMode));
