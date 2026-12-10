@@ -57,6 +57,26 @@
         .icon-btn:hover { color: #fff; border-color: var(--border-strong); background: rgba(0, 255, 200, 0.08); }
         .icon-btn[aria-pressed="true"] { color: var(--green); border-color: var(--border-strong); background: rgba(0, 255, 200, 0.12); }
 
+        /* ---------- DATA COUNTER ---------- */
+        .data-counter-wrap { position: relative; }
+        .data-counter { background: rgba(0, 40, 50, 0.4); border: 1px solid var(--border); color: var(--text-dim); padding: 0 12px; height: 40px; border-radius: 12px; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; transition: 0.2s; white-space: nowrap; }
+        .data-counter:hover { color: #fff; border-color: var(--border-strong); background: rgba(0, 255, 200, 0.08); }
+        .data-counter i { color: var(--amber); font-size: 13px; }
+        .data-counter .data-val { color: #fff; font-variant-numeric: tabular-nums; }
+        .data-counter.warn { border-color: rgba(255, 180, 0, 0.4); background: rgba(60, 30, 5, 0.5); }
+        .data-counter.danger { border-color: rgba(255, 80, 80, 0.5); background: rgba(60, 10, 10, 0.5); }
+
+        .data-popover { position: absolute; top: calc(100% + 8px); right: 0; z-index: 50; background: rgba(0, 12, 18, 0.96); backdrop-filter: blur(14px); border: 1px solid var(--border-strong); border-radius: 14px; padding: 14px 16px; min-width: 220px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6); display: none; }
+        .data-popover.active { display: block; animation: slideDown 0.18s ease; }
+        .data-popover .pop-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; color: #6effc0; font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+        .data-popover .pop-row { display: flex; justify-content: space-between; font-size: 12px; padding: 5px 0; border-bottom: 1px solid rgba(0, 255, 200, 0.05); }
+        .data-popover .pop-row:last-of-type { border-bottom: none; }
+        .data-popover .pop-row .label { color: var(--text-faint); }
+        .data-popover .pop-row .value { color: #b0f0ff; font-variant-numeric: tabular-nums; font-weight: 600; }
+        .data-popover .pop-actions { display: flex; gap: 8px; margin-top: 10px; }
+        .data-popover .pop-btn { flex: 1; background: rgba(255, 80, 80, 0.1); border: 1px solid rgba(255, 80, 80, 0.3); color: #ff8080; padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .data-popover .pop-btn:hover { background: rgba(255, 80, 80, 0.2); }
+
         /* ---------- SIDEBAR / LIST ---------- */
         .main { display: flex; flex: 1; overflow: hidden; position: relative; }
         .sidebar { width: 280px; background: var(--panel); backdrop-filter: blur(16px); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; transition: width 0.3s ease, padding 0.3s ease; z-index: 10; overflow: hidden; }
@@ -176,7 +196,7 @@
         .heavy-banner .hb-close { background: transparent; border: none; color: #f0c060; font-size: 16px; cursor: pointer; padding: 6px; opacity: 0.7; border-radius: 8px; }
         .heavy-banner .hb-close:hover { opacity: 1; }
 
-        /* ---------- CHANNEL NUMBER FEEDBACK (restored) ---------- */
+        /* ---------- CHANNEL NUMBER FEEDBACK ---------- */
         .channel-feedback {
             position: absolute;
             top: 50%;
@@ -305,12 +325,14 @@
         @media (max-width: 1100px) {
             .info-panel { width: 240px; }
             .volume-wrap input[type="range"] { width: 80px; }
+            .data-counter { padding: 0 8px; font-size: 11px; }
         }
         @media (max-width: 900px) {
             .info-panel { display: none; }
             .buffer-preset { display: none; }
             .preview-logo { width: 140px; height: 140px; font-size: 44px; }
             .preview-name { font-size: 18px; }
+            .data-counter .data-label { display: none; }
         }
         @media (max-width: 720px) {
             .sidebar { position: absolute; top: 0; left: 0; height: 100%; z-index: 30; box-shadow: 4px 0 30px rgba(0, 0, 0, 0.5); }
@@ -364,6 +386,22 @@
             <button class="lowdata-btn icon-btn" id="lowDataBtn" title="Mode économie de données" aria-pressed="false" style="width:auto;padding:0 14px;gap:6px;font-size:12px;font-weight:600;">
                 <i class="fas fa-leaf"></i> Éco
             </button>
+            <div class="data-counter-wrap">
+                <button class="data-counter" id="dataCounter" title="Données utilisées" aria-haspopup="true" aria-expanded="false">
+                    <i class="fas fa-database"></i>
+                    <span class="data-label">Données</span>
+                    <span class="data-val" id="dataValue">0.0 MB</span>
+                </button>
+                <div class="data-popover" id="dataPopover" role="dialog" aria-label="Détail des données utilisées">
+                    <div class="pop-title"><i class="fas fa-chart-simple"></i> UTILISATION DES DONNÉES</div>
+                    <div class="pop-row"><span class="label">Cette session</span><span class="value" id="popSession">0.0 MB</span></div>
+                    <div class="pop-row"><span class="label">Total (cumulé)</span><span class="value" id="popTotal">0.0 MB</span></div>
+                    <div class="pop-row"><span class="label">Chaîne actuelle</span><span class="value" id="popChannel">0.0 MB</span></div>
+                    <div class="pop-actions">
+                        <button class="pop-btn" id="popReset"><i class="fas fa-trash"></i> Réinitialiser</button>
+                    </div>
+                </div>
+            </div>
             <div class="network-badge icon-btn" style="width:auto;padding:0 12px;gap:6px;font-size:12px;cursor:default;">
                 <i class="fas fa-wifi"></i>
                 <span id="networkSpeed">-- kbps</span>
@@ -522,6 +560,7 @@
         const MEASURE_WINDOW = 5;
         const MEM_PREFIX = 'rubis:verdict:';
         const MEM_BUDGET = 'rubis:lastBudget';
+        const MEM_DATA_TOTAL = 'rubis:dataTotal';
 
         // ============================================
         // VIEWER COUNTER (unchanged)
@@ -561,7 +600,7 @@
         }
 
         // ============================================
-        // STATE (unchanged)
+        // STATE (added data accounting)
         // ============================================
         const state = {
             channels: [], filtered: [], currentIndex: 0, isPlaying: false, volume: 0.75, targetBuffer: 15,
@@ -570,8 +609,13 @@
             watchStartTs: 0, watchChannelUrl: null, verdictTimer: null, currentProfile: null,
             measuredKbps: null, fragmentSpeeds: [],
             previewChannel: null, previewTimer: null,
+            // Data accounting
+            sessionBytes: 0,
+            channelBytes: 0,
+            totalBytes: 0,
         };
         try { const saved = parseInt(localStorage.getItem(MEM_BUDGET) || '0', 10); if (saved > 0) state.measuredKbps = saved; } catch (e) {}
+        try { const savedTotal = parseInt(localStorage.getItem(MEM_DATA_TOTAL) || '0', 10); if (savedTotal > 0) state.totalBytes = savedTotal; } catch (e) {}
 
         // ============================================
         // DOM REFS
@@ -595,6 +639,9 @@
         const levelDisplay = $('levelDisplay'), measuredDisplay = $('measuredDisplay');
         const sidebar = $('sidebar'), sidebarToggle = $('sidebarToggle'), infoPanel = $('infoPanel');
         const previewOverlay = $('previewOverlay'), previewLogo = $('previewLogo'), previewName = $('previewName'), previewGroup = $('previewGroup'), previewTvg = $('previewTvg');
+        // Data counter
+        const dataCounter = $('dataCounter'), dataValue = $('dataValue'), dataPopover = $('dataPopover');
+        const popSession = $('popSession'), popTotal = $('popTotal'), popChannel = $('popChannel'), popReset = $('popReset');
 
         // ============================================
         // HELPERS (unchanged)
@@ -615,6 +662,46 @@
         function updateBudgetUI() {
             budgetDisplay.textContent = getBudgetKbps();
             measuredDisplay.textContent = (state.measuredKbps && state.measuredKbps > 0) ? `${Math.round(state.measuredKbps)} kbps` : '—';
+        }
+
+        // ============================================
+        // DATA ACCOUNTING
+        // ============================================
+        function formatMB(bytes) {
+            if (!bytes || bytes <= 0) return '0.0 MB';
+            const mb = bytes / (1024 * 1024);
+            if (mb < 10) return mb.toFixed(1) + ' MB';
+            if (mb < 100) return mb.toFixed(1) + ' MB';
+            if (mb < 1000) return Math.round(mb) + ' MB';
+            return (mb / 1024).toFixed(2) + ' GB';
+        }
+        function addBytes(n) {
+            if (!n || n <= 0) return;
+            state.sessionBytes += n;
+            state.channelBytes += n;
+            state.totalBytes += n;
+            try { localStorage.setItem(MEM_DATA_TOTAL, String(state.totalBytes)); } catch (e) {}
+            updateDataUI();
+        }
+        function updateDataUI() {
+            dataValue.textContent = formatMB(state.sessionBytes);
+            popSession.textContent = formatMB(state.sessionBytes);
+            popTotal.textContent = formatMB(state.totalBytes);
+            popChannel.textContent = formatMB(state.channelBytes);
+            // Warn at 50 MB session, danger at 100 MB
+            dataCounter.classList.toggle('warn', state.sessionBytes > 50 * 1024 * 1024 && state.sessionBytes <= 100 * 1024 * 1024);
+            dataCounter.classList.toggle('danger', state.sessionBytes > 100 * 1024 * 1024);
+        }
+        function resetChannelBytes() {
+            state.channelBytes = 0;
+            updateDataUI();
+        }
+        function resetAllData() {
+            state.sessionBytes = 0;
+            state.channelBytes = 0;
+            state.totalBytes = 0;
+            try { localStorage.removeItem(MEM_DATA_TOTAL); } catch (e) {}
+            updateDataUI();
         }
 
         // ============================================
@@ -830,7 +917,7 @@
         function showIframeMode(url) { state.currentType = 'iframe'; destroyHls(); video.pause(); video.removeAttribute('src'); video.load(); video.classList.add('hidden'); iframeWrap.classList.add('active'); iframeNote.classList.add('active'); iframePlayer.src = url; streamTypeChip.textContent = 'IFRAME'; streamTypeChip.className = 'status-chip status-chip--info'; heavyBanner.classList.remove('active'); }
 
         // ============================================
-        // PLAYBACK (unchanged, plus tvg info in tag)
+        // PLAYBACK (added channelBytes reset)
         // ============================================
         function selectChannel(index) {
             if (index < 0 || index >= state.filtered.length) return;
@@ -843,6 +930,8 @@
             if (state.verdictTimer) { clearTimeout(state.verdictTimer); state.verdictTimer = null; }
             heavyBanner.classList.remove('active');
             hidePreview();
+            // Reset per-channel data counter (session/total keep accumulating)
+            resetChannelBytes();
 
             document.querySelectorAll('.channel-item').forEach((el, i) => {
                 el.classList.toggle('active', i === index);
@@ -894,7 +983,7 @@
         function destroyHls() { if (state.hls) { try { state.hls.destroy(); } catch (e) {} state.hls = null; } }
 
         // ============================================
-        // BUFFER MANAGER (unchanged logic)
+        // BUFFER MANAGER (added data accounting in FRAG_LOADED and LEVEL_LOADED)
         // ============================================
         let bufferWatchdog = null, bufferDeadline = null, bufferStartTs = 0, bufferPlayRequested = false;
 
@@ -962,12 +1051,24 @@
                 });
                 state.hls.loadSource(url); state.hls.attachMedia(video);
 
+                // Count bytes from each fragment (video + audio)
                 state.hls.on(Hls.Events.FRAG_LOADED, (evt, data) => {
                     if (!data || !data.frag || !data.payload) return;
                     const bytes = data.payload.byteLength || (data.frag.stats && data.frag.stats.total) || 0;
                     const loading = data.frag.stats && data.frag.stats.loading;
                     const loadMs = loading ? (loading.end - loading.start) : 0;
-                    if (bytes > 0 && loadMs > 100) recordFragmentSpeed(bytes, loadMs / 1000);
+                    if (bytes > 0) {
+                        addBytes(bytes);
+                        if (loadMs > 100) recordFragmentSpeed(bytes, loadMs / 1000);
+                    }
+                });
+
+                // Also count playlist manifest bytes
+                state.hls.on(Hls.Events.LEVEL_LOADED, (evt, data) => {
+                    if (data && data.details && data.details.totalduration) {
+                        // Rough estimate: manifest size is small (~2-10 KB per level load)
+                        addBytes(4096);
+                    }
                 });
 
                 state.hls.on(Hls.Events.MANIFEST_PARSED, () => {
@@ -1175,7 +1276,7 @@
             if (e.key === 'ArrowDown') { e.preventDefault(); hidePreview(); navChannel(1); return; }
             if (e.key === 'ArrowLeft') { e.preventDefault(); video.volume = Math.max(0, video.volume - 0.05); volumeSlider.value = video.volume; updateVolumeIcon(); return; }
             if (e.key === 'ArrowRight') { e.preventDefault(); video.volume = Math.min(1, video.volume + 0.05); volumeSlider.value = video.volume; updateVolumeIcon(); return; }
-            if (e.key === 'Escape') { channelFeedback.classList.remove('show'); heavyBanner.classList.remove('active'); hidePreview(); digitBuffer = ''; clearTimeout(digitTimer); return; }
+            if (e.key === 'Escape') { channelFeedback.classList.remove('show'); heavyBanner.classList.remove('active'); hidePreview(); dataPopover.classList.remove('active'); dataCounter.setAttribute('aria-expanded', 'false'); digitBuffer = ''; clearTimeout(digitTimer); return; }
             if (e.key >= '1' && e.key <= '5' && digitBuffer.length === 0 && e.altKey) {
                 e.preventDefault();
                 const map = { '1': 5, '2': 10, '3': 15, '4': 20, '5': 30 }; const sec = map[e.key];
@@ -1194,6 +1295,26 @@
             if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
             if (e.keyCode === 457) { e.preventDefault(); navChannel(1); }
             else if (e.keyCode === 0 && digitBuffer.length === 0) { e.preventDefault(); navChannel(-1); }
+        });
+
+        // ============================================
+        // DATA COUNTER POPOVER
+        // ============================================
+        dataCounter.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isOpen = dataPopover.classList.toggle('active');
+            dataCounter.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+        document.addEventListener('click', (e) => {
+            if (!dataPopover.contains(e.target) && e.target !== dataCounter && !dataCounter.contains(e.target)) {
+                dataPopover.classList.remove('active');
+                dataCounter.setAttribute('aria-expanded', 'false');
+            }
+        });
+        popReset.addEventListener('click', () => {
+            resetAllData();
+            dataPopover.classList.remove('active');
+            dataCounter.setAttribute('aria-expanded', 'false');
         });
 
         // ============================================
@@ -1264,6 +1385,9 @@
 
             document.addEventListener('mousemove', showOverlay);
             document.addEventListener('touchstart', showOverlay);
+
+            // Initialize data counter UI from localStorage
+            updateDataUI();
 
             setTimeout(showOverlay, 500);
             updateVolumeIcon();
