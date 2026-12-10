@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -187,7 +187,7 @@
                     <i class="fas fa-search"></i>
                     <input type="text" id="channelSearch" placeholder="Rechercher..." autocomplete="off">
                 </div>
-                <div style="font-size: 11px; color: #4a7a8a; margin-top: 6px;"><span id="channelCount">0</span> chaînes</div>
+                <div style="font-size: 11px; color: #4a7a8a; margin-top: 6px;"><span id="channelCount">0</span> chaînes · budget <span id="budgetDisplay">--</span> kbps</div>
             </div>
             <div class="channel-list" id="channelList"></div>
         </div>
@@ -263,8 +263,9 @@
                 <div class="stat-row"><span class="label">Buffer cible</span><span class="value" id="targetBufferDisplay">15s</span></div>
                 <div class="stat-row"><span class="label">Buffer actuel</span><span class="value" id="currentBufferDisplay">0s</span></div>
                 <div class="stat-row"><span class="label">Niveau</span><span class="value" id="levelDisplay">--</span></div>
-                <div class="stat-row"><span class="label">Réseau</span><span class="value" id="perfNetwork">--</span></div>
-                <div class="stat-row"><span class="label">Mode</span><span class="value" id="perfMode" style="color:#6effc0;">Auto (HLS/MP4)</span></div>
+                <div class="stat-row"><span class="label">Débit mesuré</span><span class="value" id="measuredDisplay">--</span></div>
+                <div class="stat-row"><span class="label">Réseau (hint)</span><span class="value" id="perfNetwork">--</span></div>
+                <div class="stat-row"><span class="label">Mode</span><span class="value" id="perfMode" style="color:#6effc0;">Auto (adaptatif)</span></div>
             </div>
             <div class="panel-card" style="font-size:12px; color:#4a7a8a;">
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -291,13 +292,17 @@
 
         const PLAYLIST_URL = 'https://gist.githubusercontent.com/RalphDarbouze/7fc242ebfecbba4f6854becb8b8abc94/raw/dc1e163689fb3086bd9848b6b6adced2d57d62ed/gistfile1.txt';
 
-        // Sustained bandwidth budget for ABR capping.
-        // ~60% of 1.4 Mbps = 840 kbps. ABR may drop lower if the
-        // network sags; it will never climb above this.
-        const SUSTAINED_KBPS = 840;
+        // Bounds for the throughput-based budget.
+        // At 100 kbps: budget = 70 kbps (only lowest tier, and barely)
+        // At 1.4 Mbps: budget ~ 840 kbps
+        // At 55 Mbps: budget ~ 33 Mbps (Starlink gets 4K)
+        const MIN_BUDGET_KBPS = 70;       // floor — below this nothing plays
+        const MAX_BUDGET_KBPS = 33000;    // cap — 33 Mbps is plenty for 4K
+        const HEADROOM_RATIO = 0.60;      // use 60% of measured throughput
+        const MEASURE_WINDOW = 5;         // median of last 5 fragment speeds
 
-        // Per-channel memory key prefix
         const MEM_PREFIX = 'rubis:verdict:';
+        const MEM_BUDGET = 'rubis:lastBudget';
 
         // ============================================
         // VIEWER COUNTER
@@ -381,15 +386,25 @@
             bufferTimeout: null,
             bufferReady: false,
             hls: null,
-            currentType: 'stream', // 'stream' | 'iframe'
+            currentType: 'stream',
             lowDataMode: false,
-            forceCurrent: false,   // user pressed "Forcer" on a heavy channel
+            forceCurrent: false,
             stallCount: 0,
             lastStallTs: 0,
             watchStartTs: 0,
             watchChannelUrl: null,
             verdictTimer: null,
+            currentProfile: null,
+            // Measured throughput (kbps), median of last N fragment speeds
+            measuredKbps: null,
+            fragmentSpeeds: [],   // rolling window of last N measured kbps
         };
+
+        // Restore last measured budget so we don't start at 70 on a Starlink
+        try {
+            const saved = parseInt(localStorage.getItem(MEM_BUDGET) || '0', 10);
+            if (saved > 0) state.measuredKbps = saved;
+        } catch (e) {}
 
         // ============================================
         // DOM REFS
@@ -401,6 +416,7 @@
         const channelList = document.getElementById('channelList');
         const searchInput = document.getElementById('channelSearch');
         const channelCount = document.getElementById('channelCount');
+        const budgetDisplay = document.getElementById('budgetDisplay');
         const overlayName = document.getElementById('overlayName');
         const overlayGroup = document.getElementById('overlayGroup');
         const npName = document.getElementById('npName');
@@ -439,6 +455,7 @@
         const forceBtn = document.getElementById('forceBtn');
         const skipBtn = document.getElementById('skipBtn');
         const levelDisplay = document.getElementById('levelDisplay');
+        const measuredDisplay = document.getElementById('measuredDisplay');
 
         // ============================================
         // HELPERS
@@ -473,28 +490,79 @@
             return null;
         }
 
+        // Budget = 60% of measured throughput, clamped. If we've never measured
+        // anything, fall back to the navigator hint, then to a conservative 800.
+        function getBudgetKbps() {
+            if (state.measuredKbps && state.measuredKbps > 0) {
+                return Math.max(MIN_BUDGET_KBPS, Math.min(MAX_BUDGET_KBPS, Math.round(state.measuredKbps * HEADROOM_RATIO)));
+            }
+            const dl = getDownlinkMbps();
+            if (dl !== null) {
+                return Math.max(MIN_BUDGET_KBPS, Math.min(MAX_BUDGET_KBPS, Math.round(dl * 1000 * HEADROOM_RATIO)));
+            }
+            return 800;   // conservative default for unknown networks
+        }
+
+        function updateBudgetUI() {
+            const b = getBudgetKbps();
+            budgetDisplay.textContent = b;
+            if (state.measuredKbps && state.measuredKbps > 0) {
+                measuredDisplay.textContent = `${Math.round(state.measuredKbps)} kbps`;
+            } else {
+                measuredDisplay.textContent = '--';
+            }
+        }
+
         // ============================================
         // ADAPTIVE PROFILE
         // ============================================
         // Given the chosen level's bitrate, pick a pre-roll and ceiling.
-        // More headroom = deeper buffer. Less headroom = start fast, shallow ceiling.
+        // At very low bitrates (100-300 kbps), shorter pre-roll, shallow ceiling.
+        // At high bitrates (Starlink), deeper pre-roll is fine.
         function profileFor(kbps) {
-            if (kbps <= 700)  return { preroll: 10, ceiling: 30 };
+            if (kbps <= 200)  return { preroll: 8,  ceiling: 20 };
+            if (kbps <= 400)  return { preroll: 10, ceiling: 25 };
+            if (kbps <= 700)  return { preroll: 12, ceiling: 30 };
             if (kbps <= 900)  return { preroll: 15, ceiling: 30 };
-            if (kbps <= 1100) return { preroll: 20, ceiling: 20 };
-            if (kbps <= 1300) return { preroll: 20, ceiling: 15 };
-            return { preroll: 15, ceiling: 12 };
+            if (kbps <= 1100) return { preroll: 20, ceiling: 25 };
+            if (kbps <= 2000) return { preroll: 20, ceiling: 30 };
+            if (kbps <= 5000) return { preroll: 15, ceiling: 60 };
+            return { preroll: 12, ceiling: 90 };   // Starlink / fast
         }
 
         function getEffectiveTarget() {
             if (state.lowDataMode) return 10;
-            // Per-channel adaptive profile takes precedence when known
             if (state.currentProfile) return state.currentProfile.preroll;
             const userTarget = state.targetBuffer;
             const dl = getDownlinkMbps();
             if (dl !== null && dl < 1.5) return Math.max(userTarget, 15);
             if (dl !== null && dl < 3)   return Math.max(userTarget, 20);
             return userTarget;
+        }
+
+        // ============================================
+        // THROUGHPUT MEASUREMENT (from HLS.js fragment events)
+        // ============================================
+        // HLS.js emits FRAG_LOADED with frag.stats.loading.end/start and the
+        // fragment's byte size. We convert that to kbps and keep a rolling
+        // median so a single spike (or a single stall) doesn't skew us.
+        function recordFragmentSpeed(bytes, durationSec) {
+            if (!bytes || !durationSec || durationSec <= 0) return;
+            const kbps = (bytes * 8 / 1000) / durationSec;
+            if (!isFinite(kbps) || kbps <= 0) return;
+            state.fragmentSpeeds.push(kbps);
+            if (state.fragmentSpeeds.length > MEASURE_WINDOW) state.fragmentSpeeds.shift();
+            const sorted = [...state.fragmentSpeeds].sort((a, b) => a - b);
+            state.measuredKbps = sorted[Math.floor(sorted.length / 2)];
+            try { localStorage.setItem(MEM_BUDGET, String(Math.round(state.measuredKbps))); } catch (e) {}
+            updateBudgetUI();
+            // Re-apply the ABR cap with the new budget
+            if (state.hls && !state.lowDataMode) {
+                const best = pickBestLevel(state.hls, getBudgetKbps());
+                if (best !== -1) {
+                    try { state.hls.autoLevelCapping = best; } catch (e) {}
+                }
+            }
         }
 
         // ============================================
@@ -508,7 +576,6 @@
         }
         function markChannelVerdict(url, verdict) {
             saveVerdict(url, verdict);
-            // Update sidebar indicator
             const ch = state.channels.find(c => c.url === url);
             if (ch) { ch.verdict = verdict; renderChannels(); }
         }
@@ -578,6 +645,7 @@
                 state.channels = channels;
                 state.filtered = [...channels];
                 renderChannels();
+                updateBudgetUI();
                 if (state.filtered.length) selectChannel(0);
             } else {
                 loadDemo();
@@ -594,6 +662,7 @@
             state.channels = demo;
             state.filtered = [...demo];
             renderChannels();
+            updateBudgetUI();
             if (state.filtered.length) selectChannel(0);
         }
 
@@ -663,7 +732,6 @@
             const ch = state.filtered[index];
             if (!ch || !ch.url) return;
 
-            // Reset per-channel watch state
             state.currentProfile = null;
             state.stallCount = 0;
             state.lastStallTs = 0;
@@ -716,7 +784,7 @@
         }
 
         // ============================================
-        // BUFFER MANAGER — adaptive per-channel
+        // BUFFER MANAGER — adaptive per-channel + measured budget
         // ============================================
         let bufferWatchdog = null;
         let bufferDeadline = null;
@@ -740,7 +808,6 @@
             if (bufferDeadline) { clearTimeout(bufferDeadline); bufferDeadline = null; }
         }
 
-        // Pick the highest level that fits our budget. Returns -1 if none fit.
         function pickBestLevel(hls, budgetKbps) {
             if (!hls.levels || !hls.levels.length) return -1;
             let best = -1;
@@ -750,7 +817,6 @@
             return best;
         }
 
-        // Éco mode: pin level 0 both as current and as the ABR ceiling.
         function applyLowDataToHls(hls) {
             if (!hls) return;
             const pin = () => {
@@ -779,9 +845,9 @@
             bufferPlayRequested = false;
             bufferStartTs = performance.now();
 
-            // Provisional target until manifest tells us the real bitrate
             let target = getEffectiveTarget();
             let ceiling = Math.max(target * 2, 30);
+            const initialBudget = getBudgetKbps();
 
             bufferOverlay.classList.add('active');
             bufferFill.style.width = '0%';
@@ -793,7 +859,7 @@
                 state.hls = new Hls({
                     startLevel: -1,
                     capLevelToPlayerSize: true,
-                    abrEwmaDefaultEstimate: state.lowDataMode ? 400000 : SUSTAINED_KBPS * 1000,
+                    abrEwmaDefaultEstimate: (state.lowDataMode ? 400 : initialBudget) * 1000,
                     maxBufferLength: ceiling,
                     maxMaxBufferLength: ceiling * 2,
                     maxBufferSize: 60 * 1000 * 1000,
@@ -812,16 +878,29 @@
                 state.hls.loadSource(url);
                 state.hls.attachMedia(video);
 
+                // Measure actual throughput from every fragment that loads
+                state.hls.on(Hls.Events.FRAG_LOADED, (evt, data) => {
+                    if (!data || !data.frag || !data.payload) return;
+                    const bytes = data.payload.byteLength || (data.frag.stats && data.frag.stats.total) || 0;
+                    const durSec = data.frag.duration || (data.frag.stats && data.frag.stats.loading && (data.frag.stats.loading.end - data.frag.stats.loading.start) / 1000) || 0;
+                    if (bytes > 0 && durSec > 0) {
+                        // Measure against the load time, not the media duration — that's real throughput
+                        const loading = data.frag.stats && data.frag.stats.loading;
+                        const loadMs = loading ? (loading.end - loading.start) : 0;
+                        if (loadMs > 100) {
+                            recordFragmentSpeed(bytes, loadMs / 1000);
+                        }
+                    }
+                });
+
                 state.hls.on(Hls.Events.MANIFEST_PARSED, () => {
                     const hls = state.hls;
                     if (!hls) return;
 
-                    // Éco: pin lowest, no matter what
                     if (state.lowDataMode) {
                         applyLowDataToHls(hls);
                         state.currentProfile = { preroll: 10, ceiling: 30 };
-                        target = 10;
-                        ceiling = 30;
+                        target = 10; ceiling = 30;
                         try {
                             hls.config.maxBufferLength = 30;
                             hls.config.maxMaxBufferLength = 60;
@@ -829,25 +908,25 @@
                         bufferText.textContent = `Pré-buffering ${target}s (Éco)`;
                         targetBufferDisplay.textContent = target + 's';
                         updateLevelDisplay(hls);
+                        restartWatchdog(target);
                         return;
                     }
 
-                    const best = pickBestLevel(hls, SUSTAINED_KBPS);
+                    const budget = getBudgetKbps();
+                    const best = pickBestLevel(hls, budget);
                     const lowestKbps = hls.levels && hls.levels.length
                         ? Math.round(hls.levels[0].bitrate / 1000) : 0;
 
                     if (best === -1 && !state.forceCurrent) {
-                        // Every level exceeds budget: fail fast, show overlay
                         if (state.bufferingActive) {
                             state.bufferingActive = false;
                             teardownBufferWatchers();
                             bufferOverlay.classList.remove('active');
                         }
-                        showHeavyOverlay(lowestKbps, url);
+                        showHeavyOverlay(lowestKbps, url, budget);
                         return;
                     }
 
-                    // Apply ABR cap and per-channel profile
                     const chosenIdx = (best === -1) ? 0 : best;
                     try { hls.autoLevelCapping = chosenIdx; } catch (e) {}
                     try { hls.currentLevel = chosenIdx; } catch (e) {}
@@ -866,8 +945,8 @@
                     bufferTimer.textContent = `0 / ${target}s`;
                     targetBufferDisplay.textContent = target + 's';
                     updateLevelDisplay(hls);
+                    updateBudgetUI();
 
-                    // Restart the watchdog with the new target
                     restartWatchdog(target);
                 });
 
@@ -875,8 +954,8 @@
                     const hls = state.hls;
                     if (!hls || state.lowDataMode) return;
                     if (!state.currentProfile) return;
-                    // Re-apply the same cap if new levels appeared
-                    const best = pickBestLevel(hls, SUSTAINED_KBPS);
+                    const budget = getBudgetKbps();
+                    const best = pickBestLevel(hls, budget);
                     if (best !== -1) {
                         try { hls.autoLevelCapping = best; } catch (e) {}
                     }
@@ -894,7 +973,6 @@
                     }
                 });
 
-                // Start provisional watchdog (will be restarted on manifest parse)
                 restartWatchdog(target);
             } else if (isHlsUrl(url) && video.canPlayType('application/vnd.apple.mpegurl')) {
                 video.src = url;
@@ -929,7 +1007,6 @@
                         finishBuffer(false);
                     }
 
-                    // Patience scales with target: give plenty of time to fill
                     if (elapsed > t + 60) {
                         console.warn('Buffer watchdog timeout — starting with', ahead.toFixed(1), 's ahead');
                         finishBuffer(false);
@@ -967,7 +1044,6 @@
                     state.watchStartTs = performance.now();
                     state.stallCount = 0;
 
-                    // Schedule verdict check at 30s of playback
                     if (state.verdictTimer) clearTimeout(state.verdictTimer);
                     state.verdictTimer = setTimeout(() => evaluateVerdict(), 30000);
                 }).catch(() => {
@@ -993,9 +1069,9 @@
         // ============================================
         // HEAVY OVERLAY + VERDICT
         // ============================================
-        function showHeavyOverlay(lowestKbps, url) {
+        function showHeavyOverlay(lowestKbps, url, budget) {
             heavyDetail.textContent =
-                `Débit minimum ${lowestKbps} kbps — supérieur à ce que votre connexion peut soutenir (${SUSTAINED_KBPS} kbps). ` +
+                `Débit minimum ${lowestKbps} kbps — supérieur à votre budget mesuré (${budget} kbps). ` +
                 `Cette chaîne va probablement saccader.`;
             heavyOverlay.classList.add('active');
             streamStatus.textContent = 'Trop lourd';
@@ -1016,7 +1092,7 @@
         video.addEventListener('waiting', () => {
             if (!state.isPlaying) return;
             const now = performance.now();
-            if (now - state.lastStallTs < 1500) return;  // debounce
+            if (now - state.lastStallTs < 1500) return;
             state.lastStallTs = now;
             state.stallCount++;
         });
@@ -1085,8 +1161,6 @@
             else volIcon.className = 'fas fa-volume-up';
         }
 
-        // Éco: 4-way mode — pin level 0, cap ABR at 0, 10s pre-roll, 30s ceiling.
-        // Mutates live instance. Never re-buffers. Never touches autoLevelEnabled.
         function setLowDataMode(on) {
             state.lowDataMode = !!on;
             lowDataBtn.classList.toggle('active', state.lowDataMode);
@@ -1107,10 +1181,10 @@
                 } else {
                     restoreAutoLevels(state.hls);
                     try {
-                        const budget = SUSTAINED_KBPS;
+                        const budget = getBudgetKbps();
                         const best = pickBestLevel(state.hls, budget);
                         if (best !== -1) state.hls.autoLevelCapping = best;
-                        state.hls.config.abrEwmaDefaultEstimate = SUSTAINED_KBPS * 1000;
+                        state.hls.config.abrEwmaDefaultEstimate = budget * 1000;
                     } catch (e) {}
                     state.currentProfile = null;
                     updateLevelDisplay(state.hls);
@@ -1247,10 +1321,12 @@
 
             setInterval(() => {
                 const dl = getDownlinkMbps();
-                const speed = dl !== null ? dl.toFixed(1) : (3 + Math.random() * 12).toFixed(1);
-                networkSpeedEl.textContent = speed + ' Mbps';
-                statNetworkSpeed.textContent = speed + ' Mbps';
-                perfNetwork.textContent = speed + ' Mbps';
+                const hint = dl !== null ? dl.toFixed(1) : '?';
+                const measured = state.measuredKbps ? Math.round(state.measuredKbps) : '--';
+                networkSpeedEl.textContent = `${measured} kbps (hint ${hint} Mbps)`;
+                statNetworkSpeed.textContent = `${measured} kbps`;
+                perfNetwork.textContent = hint !== '?' ? hint + ' Mbps' : '--';
+                updateBudgetUI();
             }, 3000);
 
             document.querySelectorAll('#bufferPreset button').forEach(btn => {
