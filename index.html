@@ -103,6 +103,14 @@
         .data-counter.warn { border-color: rgba(255, 180, 0, 0.4); background: rgba(60, 30, 5, 0.5); }
         .data-counter.danger { border-color: rgba(255, 80, 80, 0.5); background: rgba(60, 10, 10, 0.5); }
 
+        /* BURN-RATE COUNTER (MB/min) */
+        .rate-counter { background: rgba(0, 40, 50, 0.4); border: 1px solid var(--border); color: var(--text-dim); padding: 0 12px; height: 40px; border-radius: 12px; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: default; transition: 0.2s; }
+        .rate-counter i { color: var(--green); font-size: 13px; }
+        .rate-counter .rate-val { color: #fff; font-variant-numeric: tabular-nums; min-width: 30px; text-align: right; }
+        .rate-counter .rate-unit { color: var(--text-faint); font-size: 11px; }
+        .rate-counter.high { border-color: rgba(255, 180, 0, 0.45); background: rgba(60, 30, 5, 0.5); }
+        .rate-counter.high i { color: var(--amber); }
+
         .data-popover { position: absolute; top: calc(100% + 8px); right: 0; z-index: 50; background: rgba(0, 12, 18, 0.96); backdrop-filter: blur(14px); border: 1px solid var(--border-strong); border-radius: 14px; padding: 14px 16px; min-width: 220px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6); display: none; }
         .data-popover.active { display: block; animation: slideDown 0.18s ease; }
         @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
@@ -297,7 +305,7 @@
         .fs-btn .fa-compress { display: none; }
         body.fullscreen .fs-btn { bottom: 32px; right: 32px; }
 
-        @media (max-width: 1100px) { .info-panel { width: 240px; } .volume-wrap input[type="range"] { width: 80px; } .data-counter { padding: 0 8px; font-size: 11px; } .quality-btn-tab { padding: 0 10px; font-size: 11px; } .quality-btn-tab i { display: none; } }
+        @media (max-width: 1100px) { .info-panel { width: 240px; } .volume-wrap input[type="range"] { width: 80px; } .data-counter, .rate-counter { padding: 0 8px; font-size: 11px; } .quality-btn-tab { padding: 0 10px; font-size: 11px; } .quality-btn-tab i { display: none; } }
         @media (max-width: 900px) {
             .info-panel { display: none; }
             .buffer-preset { display: none; }
@@ -357,12 +365,20 @@
             </div>
 
             <button class="lowdata-btn icon-btn" id="lowDataBtn" title="Mode économie de données" aria-pressed="false" style="width:auto;padding:0 14px;gap:6px;font-size:12px;font-weight:600;"><i class="fas fa-feather"></i> Éco</button>
+
+            <!-- BURN-RATE COUNTER (MB/min, rolling 60s) -->
+            <div class="rate-counter" id="rateCounter" title="Consommation sur la dernière minute" aria-live="off">
+                <i class="fas fa-gauge-high"></i><span class="rate-val" id="rateValue">0.0</span><span class="rate-unit">MB/min</span>
+            </div>
+
             <div class="data-counter-wrap">
                 <button class="data-counter" id="dataCounter" title="Données utilisées" aria-haspopup="true" aria-expanded="false">
                     <i class="fas fa-database"></i><span class="data-label">Données</span><span class="data-val" id="dataValue">0.0 MB</span>
                 </button>
                 <div class="data-popover" id="dataPopover" role="dialog" aria-label="Détail des données utilisées">
                     <div class="pop-title"><i class="fas fa-chart-simple"></i> UTILISATION DES DONNÉES</div>
+                    <div class="pop-row"><span class="label">Débit (1 min)</span><span class="value" id="popRate">0.0 MB/min</span></div>
+                    <div class="pop-row"><span class="label">Moyenne session</span><span class="value" id="popAvg">0.0 MB/min</span></div>
                     <div class="pop-row"><span class="label">Cette session</span><span class="value" id="popSession">0.0 MB</span></div>
                     <div class="pop-row"><span class="label">Total (cumulé)</span><span class="value" id="popTotal">0.0 MB</span></div>
                     <div class="pop-row"><span class="label">Chaîne actuelle</span><span class="value" id="popChannel">0.0 MB</span></div>
@@ -451,6 +467,7 @@
                 <div class="stat-row"><span class="label">Buffer actuel</span><span class="value" id="currentBufferDisplay">0s</span></div>
                 <div class="stat-row"><span class="label">Niveau</span><span class="value mono" id="levelDisplay">—</span></div>
                 <div class="stat-row"><span class="label">Débit mesuré</span><span class="value mono" id="measuredDisplay">—</span></div>
+                <div class="stat-row"><span class="label">Consommation</span><span class="value mono" id="perfBurn">—</span></div>
                 <div class="stat-row"><span class="label">Réseau (hint)</span><span class="value mono" id="perfNetwork">—</span></div>
                 <div class="stat-row"><span class="label">Mode</span><span class="value" id="perfMode">Auto</span></div>
             </div>
@@ -474,11 +491,13 @@
         const MEM_BUDGET = 'rubis:lastBudget';
         const MEM_DATA_TOTAL = 'rubis:dataTotal';
         const MEM_TIER = 'rubis:qualityTier';
+        const RATE_WINDOW_MS = 60000;   // rolling window for MB/min
+        const RATE_MIN_SPAN_MS = 10000; // don't extrapolate from less than 10s of data
 
         const QUALITY_TIERS = {
-            eco:     { ratio: 0.30, label: 'Économie', short: 'Éco.',   hint: '~2–3 MB/min' },
-            balance: { ratio: 0.50, label: 'Équilibré', short: 'Équil.', hint: '~4–5 MB/min' },
-            quality: { ratio: 0.70, label: 'Qualité',   short: 'Qual.',  hint: '~6–7 MB/min' },
+            eco:     { ratio: 0.30, label: 'Économie', short: 'Éco.',   hint: '~2–3 MB/min', maxMBmin: 3 },
+            balance: { ratio: 0.50, label: 'Équilibré', short: 'Équil.', hint: '~4–5 MB/min', maxMBmin: 5 },
+            quality: { ratio: 0.70, label: 'Qualité',   short: 'Qual.',  hint: '~6–7 MB/min', maxMBmin: 7 },
         };
         let currentTier = 'balance';
         try { const savedTier = localStorage.getItem(MEM_TIER); if (savedTier && QUALITY_TIERS[savedTier]) currentTier = savedTier; } catch (e) {}
@@ -515,6 +534,7 @@
             measuredKbps: null, fragmentSpeeds: [],
             previewTimer: null,
             sessionBytes: 0, channelBytes: 0, totalBytes: 0,
+            byteLog: [], rateAnchorTs: 0, sessionFirstByteTs: 0,
         };
         try { const saved = parseInt(localStorage.getItem(MEM_BUDGET) || '0', 10); if (saved > 0) state.measuredKbps = saved; } catch (e) {}
         try { const savedTotal = parseInt(localStorage.getItem(MEM_DATA_TOTAL) || '0', 10); if (savedTotal > 0) state.totalBytes = savedTotal; } catch (e) {}
@@ -540,6 +560,7 @@
         const previewOverlay = $('previewOverlay'), previewLogo = $('previewLogo'), previewName = $('previewName'), previewGroup = $('previewGroup'), previewTvg = $('previewTvg');
         const dataCounter = $('dataCounter'), dataValue = $('dataValue'), dataPopover = $('dataPopover');
         const popSession = $('popSession'), popTotal = $('popTotal'), popChannel = $('popChannel'), popReset = $('popReset');
+        const rateCounter = $('rateCounter'), rateValue = $('rateValue'), popRate = $('popRate'), popAvg = $('popAvg'), perfBurn = $('perfBurn');
         const tierButtons = document.querySelectorAll('.quality-btn-tab');
 
         function formatTime(s) { if (!s || isNaN(s) || !isFinite(s)) return 'LIVE'; const m = Math.floor(s / 60), sec = Math.floor(s % 60); return `${m}:${sec.toString().padStart(2, '0')}`; }
@@ -570,10 +591,57 @@
         }
         function addBytes(n) {
             if (!n || n <= 0) return;
+            const now = performance.now();
             state.sessionBytes += n; state.channelBytes += n; state.totalBytes += n;
+            // log for the MB/min rolling window
+            if (!state.byteLog.length) state.rateAnchorTs = now;
+            if (!state.sessionFirstByteTs) state.sessionFirstByteTs = now;
+            state.byteLog.push({ t: now, b: n });
             try { localStorage.setItem(MEM_DATA_TOTAL, String(state.totalBytes)); } catch (e) {}
             updateDataUI();
         }
+
+        // ============================================
+        // BURN RATE (MB per minute)
+        // ============================================
+        function getBurnRateMBmin() {
+            const now = performance.now();
+            const log = state.byteLog;
+            while (log.length && now - log[0].t > RATE_WINDOW_MS) log.shift();
+            if (!log.length) { state.rateAnchorTs = 0; return 0; }
+            // If data stopped arriving long enough ago, anchor moves with the window
+            if (now - state.rateAnchorTs > RATE_WINDOW_MS) state.rateAnchorTs = now - RATE_WINDOW_MS;
+            let bytes = 0;
+            for (let i = 0; i < log.length; i++) bytes += log[i].b;
+            const spanMs = Math.max(RATE_MIN_SPAN_MS, Math.min(RATE_WINDOW_MS, now - state.rateAnchorTs));
+            return (bytes / (1024 * 1024)) / (spanMs / 60000);
+        }
+        function getSessionAvgMBmin() {
+            if (!state.sessionFirstByteTs || !state.sessionBytes) return 0;
+            const mins = Math.max(RATE_MIN_SPAN_MS, performance.now() - state.sessionFirstByteTs) / 60000;
+            return (state.sessionBytes / (1024 * 1024)) / mins;
+        }
+        function formatRate(r) { return r < 10 ? r.toFixed(1) : Math.round(r).toString(); }
+        function updateRateUI() {
+            if (state.currentType === 'iframe') {
+                // iframe channels load from another site; their traffic can't be measured here
+                rateValue.textContent = '—';
+                popRate.textContent = 'n/d (iframe)';
+                perfBurn.textContent = 'n/d (iframe)';
+                rateCounter.classList.remove('high');
+                rateCounter.title = 'Les chaînes iframe ne peuvent pas être mesurées';
+            } else {
+                const rate = getBurnRateMBmin();
+                rateValue.textContent = formatRate(rate);
+                popRate.textContent = formatRate(rate) + ' MB/min';
+                perfBurn.textContent = formatRate(rate) + ' MB/min';
+                const limit = state.lowDataMode ? QUALITY_TIERS.eco.maxMBmin : QUALITY_TIERS[currentTier].maxMBmin;
+                rateCounter.classList.toggle('high', rate > limit);
+                rateCounter.title = `Consommation sur la dernière minute · cible ${QUALITY_TIERS[currentTier].label} ${QUALITY_TIERS[currentTier].hint}`;
+            }
+            popAvg.textContent = formatRate(getSessionAvgMBmin()) + ' MB/min';
+        }
+
         function updateDataUI() {
             dataValue.textContent = formatMB(state.sessionBytes);
             popSession.textContent = formatMB(state.sessionBytes);
@@ -585,8 +653,9 @@
         function resetChannelBytes() { state.channelBytes = 0; updateDataUI(); }
         function resetAllData() {
             state.sessionBytes = 0; state.channelBytes = 0; state.totalBytes = 0;
+            state.byteLog = []; state.rateAnchorTs = 0; state.sessionFirstByteTs = 0;
             try { localStorage.removeItem(MEM_DATA_TOTAL); } catch (e) {}
-            updateDataUI();
+            updateDataUI(); updateRateUI();
         }
 
         // ============================================
@@ -604,6 +673,7 @@
             try { localStorage.setItem(MEM_TIER, tier); } catch (e) {}
             updateTierUI();
             updateBudgetUI();
+            updateRateUI();
             if (state.hls && !state.lowDataMode) {
                 const best = pickBestLevel(state.hls, getBudgetKbps());
                 if (best !== -1) { try { state.hls.autoLevelCapping = best; } catch (e) {} }
@@ -775,8 +845,8 @@
         }
         function hidePreview() { clearTimeout(state.previewTimer); state.previewTimer = null; previewOverlay.classList.remove('active'); }
 
-        function showVideoMode() { state.currentType = 'stream'; video.classList.remove('hidden'); iframeWrap.classList.remove('active'); iframeNote.classList.remove('active'); iframePlayer.src = 'about:blank'; streamTypeChip.textContent = 'HLS / MP4'; streamTypeChip.className = 'status-chip status-chip--info'; }
-        function showIframeMode(url) { state.currentType = 'iframe'; destroyHls(); video.pause(); video.removeAttribute('src'); video.load(); video.classList.add('hidden'); iframeWrap.classList.add('active'); iframeNote.classList.add('active'); iframePlayer.src = url; streamTypeChip.textContent = 'IFRAME'; streamTypeChip.className = 'status-chip status-chip--info'; heavyBanner.classList.remove('active'); }
+        function showVideoMode() { state.currentType = 'stream'; video.classList.remove('hidden'); iframeWrap.classList.remove('active'); iframeNote.classList.remove('active'); iframePlayer.src = 'about:blank'; streamTypeChip.textContent = 'HLS / MP4'; streamTypeChip.className = 'status-chip status-chip--info'; updateRateUI(); }
+        function showIframeMode(url) { state.currentType = 'iframe'; destroyHls(); video.pause(); video.removeAttribute('src'); video.load(); video.classList.add('hidden'); iframeWrap.classList.add('active'); iframeNote.classList.add('active'); iframePlayer.src = url; streamTypeChip.textContent = 'IFRAME'; streamTypeChip.className = 'status-chip status-chip--info'; heavyBanner.classList.remove('active'); updateRateUI(); }
 
         function selectChannel(index) {
             if (index < 0 || index >= state.filtered.length) return;
@@ -1024,6 +1094,7 @@
                     state.currentProfile = null; updateLevelDisplay(state.hls);
                 }
             }
+            updateRateUI();
         }
 
         let digitBuffer = '', digitTimer = null;
@@ -1068,6 +1139,7 @@
             e.stopPropagation();
             const isOpen = dataPopover.classList.toggle('active');
             dataCounter.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            if (isOpen) updateRateUI();
         });
         document.addEventListener('click', (e) => {
             if (!dataPopover.contains(e.target) && !dataCounter.contains(e.target)) { dataPopover.classList.remove('active'); dataCounter.setAttribute('aria-expanded', 'false'); }
@@ -1130,6 +1202,7 @@
                 perfNetwork.textContent = hint !== '?' ? hint + ' Mbps' : '—';
                 updateBudgetUI();
             }, 3000);
+            setInterval(updateRateUI, 1000); // refresh MB/min every second
             document.querySelectorAll('#bufferPreset button').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const sec = parseInt(btn.dataset.buffer);
@@ -1142,6 +1215,7 @@
             document.addEventListener('mousemove', showOverlay);
             document.addEventListener('touchstart', showOverlay);
             updateDataUI();
+            updateRateUI();
             setTimeout(showOverlay, 500);
             updateVolumeIcon();
         }
